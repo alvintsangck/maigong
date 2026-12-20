@@ -73,13 +73,17 @@ def test_empty_prediction_scores_zero_recall():
 def test_runner_end_to_end_with_fake_extractor(tmp_path):
     """The whole runner: load the real sample cases, fake the model, write a report."""
     out = tmp_path / "results"
-    assert run_eval.main(["--dry-run", "--out", str(out), "--config", "x=claude-opus-5-5,v1"]) == 0
+    assert run_eval.main(["--dry-run", "--out", str(out),
+                          "--config", "x=claude-opus-5-5,v1", "--config", "local=qwen3-vl:8b-instruct"]) == 0
     (run_dir,) = out.iterdir()
     report = (run_dir / "report.md").read_text(encoding="utf-8")
     assert "| **F1** (name match) |" in report and "invented **膠袋**" in report
 
     saved = json.loads((run_dir / "predictions.json").read_text(encoding="utf-8"))
     assert saved["x"]["config"]["prompt"] == "v1"
+    assert saved["x"]["config"]["provider"] == "claude"
+    assert saved["local"]["config"]["provider"] == "ollama" and saved["local"]["config"]["effort"] is None
+    assert "$0 local" in report
 
     # rescoring the saved predictions gives the same summary
     assert run_eval.main(["--rescore", str(run_dir / "predictions.json"), "--out", str(out)]) == 0

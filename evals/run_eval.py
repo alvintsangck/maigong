@@ -2,21 +2,24 @@
 
 Examples (run from the project folder):
 
-    # See what a report looks like, with no API calls and no key:
+    # See what a report looks like, with no model at all:
     uv run python -m evals.run_eval --dry-run
 
-    # Score the current default prompt and model (needs ANTHROPIC_API_KEY):
+    # Score the default: local Ollama model, default prompt (needs Ollama running):
     uv run python -m evals.run_eval
 
-    # Compare two prompts, or two models, on exactly the same cases:
-    uv run python -m evals.run_eval --config v1=claude-opus-5-5,v1 --config v2=claude-opus-5-5,v2
-    uv run python -m evals.run_eval --config opus=claude-opus-5-5 --config sonnet=claude-sonnet-5-5
+    # Compare two prompts, two local models, or local vs Claude, on the same cases:
+    uv run python -m evals.run_eval --config v1=qwen3-vl:8b-instruct,v1 --config v2=qwen3-vl:8b-instruct,v2
+    uv run python -m evals.run_eval --config small=qwen3-vl:8b-instruct --config big=qwen3-vl:32b-instruct
+    uv run python -m evals.run_eval --config local=qwen3-vl:8b-instruct --config claude=claude-opus-5-5
 
     # Re-score saved predictions after fixing a label (free, no API calls):
     uv run python -m evals.run_eval --rescore evals/results/<run>/predictions.json
 
 A config is  label=model[,prompt[,effort]]  -- anything left out uses the
-app's defaults from app/extract.py.
+defaults in app/extract.py. Models starting with "claude" use the Claude
+provider (needs ANTHROPIC_API_KEY; effort applies only there); anything else
+is an Ollama model name. A config whose provider isn't ready is skipped.
 
 Each run writes evals/results/<timestamp>/ with:
     report.md         the tables printed below, plus every miss and mistake
@@ -40,6 +43,7 @@ EVALS_DIR = Path(__file__).parent
 MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 # USD per million tokens (input, output), for a rough cost column only.
+# Local Ollama models cost nothing per call.
 # Check current prices at https://platform.claude.com/docs/en/about-claude/pricing
 PRICES = {
     "claude-opus-5-5": (4.00, 20.00),
@@ -85,38 +89,47 @@ def load_cases(cases_dir: Path, only: str | None = None) -> list[Case]:
 @dataclass
 class Config:
     label: str
+    provider: str
     model: str
     prompt: str
-    effort: str
+    effort: str | None  # Claude only
+
+
+def default_model() -> str:
+    """The model the app itself would use (EXTRACTOR_PROVIDER / OLLAMA_MODEL / CLAUDE_MODEL)."""
+    return extract.get_provider().model
 
 
 def parse_config(text: str) -> Config:
     label, _, rest = text.partition("=")
     parts = [p.strip() for p in rest.split(",")] if rest else []
-    model = parts[0] if len(parts) > 0 and parts[0] else extract.DEFAULT_MODEL
+    model = parts[0] if len(parts) > 0 and parts[0] else default_model()
     prompt = parts[1] if len(parts) > 1 and parts[1] else extract.DEFAULT_PROMPT
-    effort = parts[2] if len(parts) > 2 and parts[2] else extract.DEFAULT_EFFORT
+    provider = extract.guess_provider(model)
+    effort = (parts[2] if len(parts) > 2 and parts[2] else extract.DEFAULT_EFFORT) if provider == "claude" else None
     if prompt not in extract.PROMPTS:
         raise SystemExit(f"Unknown prompt {prompt!r} in --config {text!r}; have {sorted(extract.PROMPTS)}")
-    return Config(label.strip() or model, model, prompt, effort)
+    return Config(label.strip() or model, provider, model, prompt, effort)
+
+
+def make_provider(config: Config) -> extract.Provider:
+    kwargs = {"effort": config.effort} if config.provider == "claude" else {}
+    return extract.get_provider(config.provider, config.model, **kwargs)
 
 
 def live_extract(case: Case, config: Config, usage: dict) -> list[dict]:
-    """Call Claude exactly as the app does, and return plain dicts."""
+    """Call the provider exactly as the app does, and return plain dicts."""
 
-    def add_usage(u) -> None:
-        if u is not None:
-            usage["input_tokens"] += getattr(u, "input_tokens", 0) or 0
-            usage["output_tokens"] += getattr(u, "output_tokens", 0) or 0
+    def add_usage(u: extract.Usage) -> None:
+        usage["input_tokens"] += u.input_tokens
+        usage["output_tokens"] += u.output_tokens
 
-    result = extract.extract_items(
+    result = make_provider(config).extract(
         case.image_path.read_bytes(),
         MEDIA_TYPES[case.image_path.suffix.lower()],
         case.expected.get("existing_items", []),
         kind=case.expected.get("kind", "receipt"),
-        model=config.model,
         prompt_version=config.prompt,
-        effort=config.effort,
         on_usage=add_usage,
     )
     return [i.model_dump() for i in result.items]
@@ -154,7 +167,8 @@ def run(cases: list[Case], configs: list[Config], extractor) -> dict:
     """Returns {label: {"config": ..., "cases": {case: {...prediction...}}}}."""
     runs: dict = {}
     for config in configs:
-        print(f"\n== {config.label}: model={config.model} prompt={config.prompt} effort={config.effort}")
+        print(f"\n== {config.label}: {config.provider} model={config.model} prompt={config.prompt}"
+              + (f" effort={config.effort}" if config.effort else ""))
         per_case = {}
         for case in cases:
             usage = {"input_tokens": 0, "output_tokens": 0}
@@ -185,12 +199,18 @@ def score_runs(runs: dict, cases: list[Case]) -> dict[str, list[CaseScore]]:
     return scored
 
 
+def describe(c: dict) -> str:
+    text = f"{c.get('provider', '?')} / {c['model']} / {c['prompt']}"
+    return text + (f" / effort {c['effort']}" if c.get("effort") else "")
+
+
 def pct(x: float | None) -> str:
     return "–" if x is None else f"{x * 100:.0f}%"
 
 
 def cost(run_data: dict) -> tuple[str, str]:
     model = run_data["config"]["model"]
+    local = run_data["config"].get("provider") == "ollama"
     inp = sum(c["usage"]["input_tokens"] for c in run_data["cases"].values())
     out = sum(c["usage"]["output_tokens"] for c in run_data["cases"].values())
     secs = sum(c["seconds"] for c in run_data["cases"].values())
@@ -199,6 +219,8 @@ def cost(run_data: dict) -> tuple[str, str]:
         price_in, price_out = PRICES[model]
         dollars = (inp * price_in + out * price_out) / 1_000_000
         return f"${dollars:.4f} ({inp:,} in / {out:,} out)", f"{secs / n:.1f}s"
+    if local:
+        return f"$0 local ({inp:,} in / {out:,} out)", f"{secs / n:.1f}s"
     return "–", f"{secs / n:.1f}s"
 
 
@@ -209,7 +231,7 @@ def render_report(runs: dict, scored: dict[str, list[CaseScore]], cases: list[Ca
 
     lines += ["## Summary", "", "| metric | " + " | ".join(labels) + " |", "|---" * (len(labels) + 1) + "|"]
     rows = [
-        ("model / prompt / effort", lambda l: "{model} / {prompt} / {effort}".format(**runs[l]["config"])),
+        ("provider / model / prompt", lambda l: describe(runs[l]["config"])),
         ("**F1** (name match)", lambda l: pct(summaries[l].f1)),
         ("precision (not invented)", lambda l: pct(summaries[l].precision)),
         ("recall (not missed)", lambda l: pct(summaries[l].recall)),
@@ -294,13 +316,19 @@ def main(argv: list[str] | None = None) -> int:
         configs = [parse_config(c) for c in args.config] or [parse_config("default=")]
         if args.dry_run:
             extractor, title = fake_extract, "Receipt eval (DRY RUN – fake predictions)"
-        elif not extract.api_key_configured():
-            print("ANTHROPIC_API_KEY is not set, so no live calls were made.\n"
-                  "  export ANTHROPIC_API_KEY=...   (create a key at https://platform.claude.com)\n"
-                  "  or try:  uv run python -m evals.run_eval --dry-run")
-            return 2
         else:
-            extractor, title = live_extract, "Receipt eval"
+            ready = []
+            for config in configs:
+                ok, why = make_provider(config).available()
+                if ok:
+                    ready.append(config)
+                else:
+                    print(f"skip {config.label} ({config.provider} {config.model}): {why}")
+            if not ready:
+                print("No provider is ready, so nothing was run.\n"
+                      "  Try:  uv run python -m evals.run_eval --dry-run")
+                return 2
+            configs, extractor, title = ready, live_extract, "Receipt eval"
         runs = run(cases, configs, extractor)
 
     scored = score_runs(runs, cases)

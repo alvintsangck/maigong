@@ -156,15 +156,18 @@ def list_movements(item_id: int, session: Session = Depends(get_session)):
 
 
 # ---------------------------------------------------------------------------
-# Photo scanning: upload -> Claude proposes changes -> user confirms -> apply
+# Photo scanning: upload -> the model proposes changes -> user confirms -> apply
 # ---------------------------------------------------------------------------
 
 
 def get_extractor() -> Callable[..., extract.Extraction]:
-    """Dependency so tests can swap in a fake extractor and need no API key."""
-    if not extract.api_key_configured():
-        raise HTTPException(status_code=503, detail=extract.MISSING_KEY_HELP)
-    return extract.extract_items
+    """The configured provider's extract function (EXTRACTOR_PROVIDER, default
+    ollama). A dependency, so tests can swap in a fake and need no model."""
+    provider = extract.get_provider()
+    ok, why = provider.available()
+    if not ok:
+        raise HTTPException(status_code=503, detail=why)
+    return provider.extract
 
 
 def _normalise(name: str) -> str:

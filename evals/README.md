@@ -1,6 +1,6 @@
 # 收據辨認 Eval
 
-呢個 folder 用嚟量度「影相 → Claude 列出貨品」做得有幾好，同埋改 prompt 或者換 model 之後係變好定變差。
+呢個 folder 用嚟量度「影相 → AI 列出貨品」做得有幾好，同埋改 prompt、換 model 或者換 provider（本地 Ollama 定 Claude）之後係變好定變差。
 
 如果你係第一次整 eval，可以由上至下咁睇。每一節講一個設計決定，同埋點解要咁做。
 
@@ -20,7 +20,7 @@ evals/
 │   ├── 002_supermarket_english/
 │   └── 003_pantry_shelf/
 ├── scoring.py                 # 純 Python 打分：唔 call API、有單元測試
-├── run_eval.py                # 逐個 case call Claude → 打分 → 出報告
+├── run_eval.py                # 逐個 case call model（Ollama 或 Claude）→ 打分 → 出報告
 ├── make_samples.py            # 整 3 張合成示範圖（平時唔使用）
 └── results/                   # 每次跑嘅報告（唔入 git）
 ```
@@ -53,8 +53,8 @@ evals/
 | 欄位 | 意思 |
 | --- | --- |
 | `kind` | `receipt`（數量＝買咗幾多）或者 `shelf`（數量＝見到幾多） |
-| `existing_items` | 影相嗰陣屋企已經有嘅物品。會原封不動交畀 Claude，等佢學配對 |
-| `items[].name` / `aliases` | 呢樣嘢可以接受嘅叫法。Claude 答中其中一個就算搵到 |
+| `existing_items` | 影相嗰陣屋企已經有嘅物品。會原封不動交畀 model，等佢學配對 |
+| `items[].name` / `aliases` | 呢樣嘢可以接受嘅叫法。model 答中其中一個就算搵到 |
 | `quantity` / `unit` / `unit_aliases` | 正確數量同可以接受嘅單位 |
 | `matches` | 應該對到邊件已有物品（用名），新嘢就寫 `null` |
 | `optional` | 張相本身都睇唔清、點答都得嘅嘢。漏咗唔扣分 |
@@ -65,14 +65,14 @@ evals/
 
 ## 設計 2：點樣將答案配對
 
-Claude 寫「JASMINE RICE 8KG」，標準答案寫「米」，算唔算啱？`scoring.py` 分兩輪配對，每件標準答案只可以用一次：
+model 寫「JASMINE RICE 8KG」，標準答案寫「米」，算唔算啱？`scoring.py` 分兩輪配對，每件標準答案只可以用一次：
 
 1. **按名**：兩邊都先 normalise（全形轉半形、唔理大細楷、刪空格同標點、刪「8KG」「10卷裝」呢類包裝大細），之後同 `name` 或者任何一個 `aliases` 一樣就算。
-2. **按連結**：名唔同，但 Claude 將佢連去啱嘅已有物品（`matched_item_id`），都算搵到。
+2. **按連結**：名唔同，但 model 將佢連去啱嘅已有物品（`matched_item_id`），都算搵到。
 
 配對完：
-- Claude 有、答案冇 ＝ **invented（作出嚟）**，例如將「膠袋」「會員折扣」當貨品
-- 答案有、Claude 冇 ＝ **missed（漏咗）**
+- model 有、答案冇 ＝ **invented（作出嚟）**，例如將「膠袋」「會員折扣」當貨品
+- 答案有、model 冇 ＝ **missed（漏咗）**
 
 刻意唔用「名入面包含」呢類模糊比較。佢會靜靜雞令分數好睇過實際，寧願喺 `aliases` 寫清楚。
 
@@ -82,8 +82,8 @@ Claude 寫「JASMINE RICE 8KG」，標準答案寫「米」，算唔算啱？`sc
 
 | 指標 | 答緊咩問題 |
 | --- | --- |
-| **precision** | Claude 列出嚟嘅嘢，有幾多係真貨品？（低 ＝ 作嘢） |
-| **recall** | 張相入面嘅貨品，Claude 搵到幾多？（低 ＝ 漏嘢） |
+| **precision** | model 列出嚟嘅嘢，有幾多係真貨品？（低 ＝ 作嘢） |
+| **recall** | 張相入面嘅貨品，model 搵到幾多？（低 ＝ 漏嘢） |
 | **F1** | 上面兩個嘅綜合分，用嚟一眼比較 |
 | quantity correct | 搵到嘅嘢入面，數量啱幾多（相差 0.01 以內） |
 | unit correct | 單位啱幾多 |
@@ -97,42 +97,57 @@ Claude 寫「JASMINE RICE 8KG」，標準答案寫「米」，算唔算啱？`sc
 
 ## 設計 4：比較兩個版本
 
-Prompt 放喺 `app/extract.py` 嘅 `PROMPTS`，每個版本有一個名（`v1`、`v2`…）。**想改 prompt 就加一個新版本，唔好直接改舊嗰個**，咁先可以喺同一套 case 上面比較新舊。
+**Provider 介面。** `app/extract.py` 有兩個可以互換嘅 provider：`OllamaProvider`（本地，預設）同 `ClaudeProvider`（有 key 先用）。兩個都：
+- 收同樣嘅輸入（張相 ＋ 已有物品清單）
+- 用同一套 prompt
+- 要求同一個 JSON schema（structured outputs）
+- 回同一個 `Extraction`
+
+所以喺 eval 入面換 provider，唯一改變嘅只係 model 本身，比較先公平。將來想試其他本地工具，例如 LM Studio，加多一個有 `available()` 同 `extract()` 嘅 class 就得。
+
+**Prompt 版本。** Prompt 放喺 `app/extract.py` 嘅 `PROMPTS`，每個版本有一個名（`v1`、`v2`…）。**想改 prompt 就加一個新版本，唔好直接改舊嗰個**，咁先可以喺同一套 case 上面比較新舊。
 
 ```bash
-# 兩個 prompt
-uv run python -m evals.run_eval --config v1=claude-opus-5-5,v1 --config v2=claude-opus-5-5,v2
+# 同一個本地 model，兩個 prompt
+uv run python -m evals.run_eval --config v1=qwen3-vl:8b-instruct,v1 --config v2=qwen3-vl:8b-instruct,v2
 
-# 兩個 model（同一個 prompt）
-uv run python -m evals.run_eval --config opus=claude-opus-5-5 --config sonnet=claude-sonnet-5-5
+# 細 model 對大 model（大嘅要先 ollama pull）
+uv run python -m evals.run_eval --config small=qwen3-vl:8b-instruct --config big=qwen3-vl:32b-instruct
 
-# 同一個 model 唔同 effort
-uv run python -m evals.run_eval --config med=claude-opus-5-5,v2,medium --config low=claude-opus-5-5,v2,low
+# 本地對 Claude（要 ANTHROPIC_API_KEY；冇 key 就自動跳過 Claude 嗰欄）
+uv run python -m evals.run_eval --config local=qwen3-vl:8b-instruct --config claude=claude-opus-5-5
 ```
 
-`--config` 嘅格式係 `名=model[,prompt[,effort]]`，冇寫嘅部分就用 app 嘅預設值。
+`--config` 嘅格式係 `名=model[,prompt[,effort]]`：
+- model 以 `claude` 開頭就用 Claude，其他一律當係 Ollama model 名
+- `effort` 只係 Claude 先有
+- 冇寫嘅部分就用 app 嘅預設值
+- 未準備好嘅 provider（Ollama 冇開、未 pull、冇 key）會跳過，並話你知點解
 
-報告會將每個版本排成一欄，再逐個 case 比較。`v1` 係最簡單嘅 baseline，`v2` 係睇完 v1 犯咗咩錯之後先加嘅規則。呢個「跑 → 睇錯處 → 改 → 再跑」嘅循環，就係 eval 最大嘅用處。
+報告會將每個版本排成一欄，再逐個 case 比較，連成本（本地係 $0）同每張相用幾多秒都有。本地 model 免費但慢，Claude 要錢但快，eval 會將兩樣擺埋一齊畀你揀。
+
+`v1` 係最簡單嘅 baseline，`v2` 係睇完 v1 犯咗咩錯之後先加嘅規則。呢個「跑 → 睇錯處 → 改 → 再跑」嘅循環，就係 eval 最大嘅用處。
 
 ## 設計 5：唔使錢都試到
 
 | 指令 | 用途 |
 | --- | --- |
-| `--dry-run` | 唔 call API，扮一個「大致啱但有錯」嘅 model（漏一樣、錯一個數、作一樣），等你睇吓報告長咩樣 |
-| `--rescore 某次/predictions.json` | 用上次 Claude 嘅答案重新打分。改咗 label 或者評分規則就用呢個，唔使再俾錢 |
+| `--dry-run` | 唔 call 任何 model，扮一個「大致啱但有錯」嘅 model（漏一樣、錯一個數、作一樣），等你睇吓報告長咩樣 |
+| `--rescore 某次/predictions.json` | 用上次 model 嘅答案重新打分。改咗 label 或者評分規則就用呢個，唔使再等 model 或者俾錢 |
 | `--only 001` | 淨係跑名入面有 `001` 嘅 case |
 
-每次真跑都會將 Claude 嘅原始答案儲落 `predictions.json`，報告就喺 `report.md`。
+每次真跑都會將 model 嘅原始答案儲落 `predictions.json`，報告就喺 `report.md`。
 
 ## 開始用
 
 ```bash
-uv run python -m evals.run_eval --dry-run        # 唔使 key，睇吓報告
-export ANTHROPIC_API_KEY=...                     # 喺 platform.claude.com 開 key
-uv run python -m evals.run_eval                  # 真跑（3 張示範圖，估計幾毫子美金，未實測）
+uv run python -m evals.run_eval --dry-run        # 唔使任何 model，睇吓報告
+brew install ollama && brew services start ollama
+ollama pull qwen3-vl:8b-instruct                 # 大約 6 GB
+uv run python -m evals.run_eval                  # 用本地 model 真跑
 ```
 
-冇設定 `ANTHROPIC_API_KEY` 嘅話，runner 唔會 call Claude，只會話你知點樣設定。
+本地 model 第一次跑要將 model load 入記憶體，會慢啲；之後每張相大約十幾秒至一分鐘，視乎部機。
 
 ## 加你自己嘅真收據
 
@@ -142,7 +157,7 @@ uv run python -m evals.run_eval                  # 真跑（3 張示範圖，估
 2. 將相放入去，改名做 `image.jpg`（或者 `.png`、`.webp`）。最好用手機影，唔好太細，5 MB 以內。
 3. 抄一份示範嘅 `expected.json` 過嚟改：
    - `existing_items`：寫低當時屋企有咩，`id` 求其但唔好重複就得
-   - `items`：張相入面**每一樣**貨品都要寫，唔好淨係寫 Claude 認到嘅
+   - `items`：張相入面**每一樣**貨品都要寫，唔好淨係寫 model 認到嘅
    - 諗多幾個 `aliases`：英文名、簡稱、收據上嘅縮寫
    - 真係點答都得嘅就加 `"optional": true`
 4. 跑 `uv run pytest -q tests/test_eval_scoring.py`，check 吓 label 格式啱唔啱。
@@ -150,6 +165,6 @@ uv run python -m evals.run_eval                  # 真跑（3 張示範圖，估
 
 **實用貼士：**
 - **先求多樣，再求多。** 唔同舖頭、中英文、皺咗嘅、影斜咗嘅、手寫單、雪櫃相。10 至 20 個唔同類型嘅 case，好過 50 張同一間超市嘅單。
-- **Claude 錯咗，未必係 Claude 錯。** 睇 Details 嗰陣，先問自己 label 係咪寫錯或者寫得唔清楚。改咗 label 就用 `--rescore`。
+- **model 錯咗，未必係 model 錯。** 睇 Details 嗰陣，先問自己 label 係咪寫錯或者寫得唔清楚。改咗 label 就用 `--rescore`。
 - **唔好用同一批 case 嚟改 prompt 又嚟報成績。** case 多咗之後，留幾個唔好睇住嚟改 prompt，最後先用佢哋 check 吓係咪真係進步咗，定只係啱晒呢幾張相。
 - **私隱：** 收據可能有會員號碼、信用卡尾數同地址。`evals/cases/` 會入 git，push 去公開 repo 之前記得遮咗或者唔好 commit 真相。

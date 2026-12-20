@@ -1,5 +1,6 @@
-"""Photo scanning: the Claude call is always faked, so no API key is needed."""
+"""Photo scanning: model calls are always faked, so no Ollama, model or API key is needed."""
 
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -43,7 +44,16 @@ def scan(client, kind="receipt", content_type="image/png"):
     )
 
 
-def test_scan_without_key_explains_setup(client, monkeypatch):
+def test_scan_explains_when_ollama_not_running(client, monkeypatch):
+    monkeypatch.delenv("EXTRACTOR_PROVIDER", raising=False)
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:9")  # nothing listens here
+    r = scan(client)
+    assert r.status_code == 503
+    assert "Ollama" in r.json()["detail"]
+
+
+def test_scan_with_claude_but_no_key_explains_setup(client, monkeypatch):
+    monkeypatch.setenv("EXTRACTOR_PROVIDER", "claude")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     r = scan(client)
     assert r.status_code == 503
@@ -152,15 +162,76 @@ def test_apply_unknown_item_is_404_and_changes_nothing(client):
     assert client.get(f"/items/{rice['id']}").json()["quantity"] == 1
 
 
-# ---- extract_items itself, with a fake Anthropic client ----
+# ---- providers, each with its network call faked ----
+
+
+def test_get_provider_defaults_to_ollama(monkeypatch):
+    monkeypatch.delenv("EXTRACTOR_PROVIDER", raising=False)
+    monkeypatch.delenv("OLLAMA_MODEL", raising=False)
+    p = extract.get_provider()
+    assert p.name == "ollama" and p.model == extract.DEFAULT_OLLAMA_MODEL
+    monkeypatch.setenv("EXTRACTOR_PROVIDER", "claude")
+    assert extract.get_provider().name == "claude"
+    assert extract.guess_provider("claude-opus-5-5") == "claude"
+    assert extract.guess_provider("qwen3-vl:8b-instruct") == "ollama"
+
+
+def fake_ollama(monkeypatch, reply: dict, tags: list[str] | None = None):
+    """Replace OllamaProvider._request; returns the list of requests made."""
+    sent = []
+
+    def _request(self, path, payload=None, timeout=5):
+        sent.append((path, payload))
+        if path == "/api/tags":
+            return {"models": [{"name": n} for n in (tags or [])]}
+        return reply
+
+    monkeypatch.setattr(extract.OllamaProvider, "_request", _request)
+    return sent
+
+
+def test_ollama_provider_builds_request_and_cleans_ids(monkeypatch):
+    answer = {"items": [
+        {"name": "Rice", "quantity": 8, "unit": "kg", "matched_item_id": 1, "source_text": "RICE 8KG"},
+        {"name": "Salt", "quantity": 1, "unit": "pack", "matched_item_id": 42, "source_text": "SALT"},
+    ]}
+    sent = fake_ollama(monkeypatch, {"message": {"content": json.dumps(answer)},
+                                     "prompt_eval_count": 900, "eval_count": 80, "done_reason": "stop"})
+    usage = []
+    p = extract.OllamaProvider(model="qwen3-vl:8b-instruct")
+    out = p.extract(PNG, "image/png", [{"id": 1, "name": "米", "unit": "kg"}], on_usage=usage.append)
+
+    assert [i.matched_item_id for i in out.items] == [1, None]
+    assert usage[0].input_tokens == 900 and usage[0].output_tokens == 80
+    path, payload = sent[0]
+    assert path == "/api/chat" and payload["model"] == "qwen3-vl:8b-instruct"
+    assert payload["format"]["properties"]["items"]  # JSON schema for structured output
+    assert payload["options"]["temperature"] == 0
+    msg = payload["messages"][0]
+    assert msg["images"] and '"name": "米"' in msg["content"]
+
+
+def test_ollama_provider_rejects_bad_json(monkeypatch):
+    fake_ollama(monkeypatch, {"message": {"content": "sorry, I can't"}, "done_reason": "stop"})
+    with pytest.raises(extract.ExtractionError):
+        extract.OllamaProvider().extract(PNG, "image/png", [])
+
+
+def test_ollama_available_checks_model_is_pulled(monkeypatch):
+    fake_ollama(monkeypatch, {}, tags=["gemma3:12b"])
+    ok, why = extract.OllamaProvider(model="qwen3-vl:8b-instruct").available()
+    assert not ok and "ollama pull qwen3-vl:8b-instruct" in why
+    fake_ollama(monkeypatch, {}, tags=["qwen3-vl:8b-instruct"])
+    assert extract.OllamaProvider(model="qwen3-vl:8b-instruct").available() == (True, "")
 
 
 class FakeClient:
-    """Mimics client.beta.messages.parse just enough for extract_items."""
+    """Mimics client.beta.messages.parse just enough for ClaudeProvider."""
 
     def __init__(self, parsed, stop_reason="end_turn"):
         self.kwargs = None
-        self._response = SimpleNamespace(parsed_output=parsed, stop_reason=stop_reason)
+        self._response = SimpleNamespace(parsed_output=parsed, stop_reason=stop_reason,
+                                         usage=SimpleNamespace(input_tokens=10, output_tokens=5))
         self.beta = SimpleNamespace(messages=SimpleNamespace(parse=self._parse))
 
     def _parse(self, **kwargs):
@@ -168,7 +239,7 @@ class FakeClient:
         return self._response
 
 
-def test_extract_items_builds_request_and_cleans_ids():
+def test_claude_provider_builds_request_and_cleans_ids():
     parsed = Extraction(
         items=[
             ExtractedItem(name="米", quantity=5, unit="kg", matched_item_id=1, source_text="米"),
@@ -176,13 +247,13 @@ def test_extract_items_builds_request_and_cleans_ids():
         ]
     )
     fake = FakeClient(parsed)
-    out = extract.extract_items(
-        PNG, "image/png", [{"id": 1, "name": "米", "unit": "kg"}], kind="receipt", client=fake
+    out = extract.ClaudeProvider(client=fake).extract(
+        PNG, "image/png", [{"id": 1, "name": "米", "unit": "kg"}], kind="receipt"
     )
     assert [i.matched_item_id for i in out.items] == [1, None]
 
     kw = fake.kwargs
-    assert kw["model"] == extract.DEFAULT_MODEL
+    assert kw["model"] == extract.DEFAULT_CLAUDE_MODEL
     assert kw["output_format"] is Extraction
     assert kw["output_config"] == {"effort": extract.DEFAULT_EFFORT}
     image_block, text_block = kw["messages"][0]["content"]
@@ -191,11 +262,18 @@ def test_extract_items_builds_request_and_cleans_ids():
 
 
 @pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
-def test_extract_items_raises_on_bad_stop(stop_reason):
+def test_claude_provider_raises_on_bad_stop(stop_reason):
     with pytest.raises(extract.ExtractionError):
-        extract.extract_items(PNG, "image/png", [], client=FakeClient(None, stop_reason))
+        extract.ClaudeProvider(client=FakeClient(None, stop_reason)).extract(PNG, "image/png", [])
 
 
-def test_extract_items_rejects_unknown_prompt():
+def test_claude_available_only_with_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert extract.ClaudeProvider().available()[0] is False
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-real-key")
+    assert extract.ClaudeProvider().available() == (True, "")
+
+
+def test_unknown_prompt_is_rejected():
     with pytest.raises(ValueError):
-        extract.extract_items(PNG, "image/png", [], prompt_version="nope", client=FakeClient(None))
+        extract.ClaudeProvider(client=FakeClient(None)).extract(PNG, "image/png", [], prompt_version="nope")
