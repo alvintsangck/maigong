@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c45a2c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="米缸">
+  <title>米缸 MaiGong</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>米缸</h1>
+    <button id="add-btn" class="primary" type="button">＋ 加嘢</button>
+  </header>
+
+  <main>
+    <p id="status" class="status" role="status" hidden></p>
+
+    <section id="low-section" hidden>
+      <h2 class="low-title">就快冇喇，記得買 🛒</h2>
+      <ul id="low-list" class="items"></ul>
+    </section>
+
+    <div id="groups"></div>
+
+    <p id="empty" class="empty" hidden>米缸仲係空嘅。㩒「＋ 加嘢」開始記低屋企有咩啦。</p>
+  </main>
+
+  <dialog id="add-dialog">
+    <form id="add-form" method="dialog">
+      <h2>加新嘢</h2>
+      <label>名<input name="name" required maxlength="60" placeholder="例如：米"></label>
+      <label>類別<input name="category" list="category-options" maxlength="30" placeholder="例如：糧油"></label>
+      <datalist id="category-options"></datalist>
+      <div class="row">
+        <label>而家有<input name="quantity" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+        <label>單位<input name="unit" maxlength="10" value="件"></label>
+      </div>
+      <label>少過幾多就提我<input name="min_quantity" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <p class="form-error" id="add-error" hidden></p>
+      <div class="actions">
+        <button type="button" data-close>取消</button>
+        <button type="submit" class="primary">儲存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="history-dialog">
+    <div class="history">
+      <h2 id="history-title">記錄</h2>
+      <ul id="history-list"></ul>
+      <div class="actions">
+        <button type="button" id="delete-btn" class="danger">刪除呢樣嘢</button>
+        <button type="button" data-close>關閉</button>
+      </div>
+    </div>
+  </dialog>
+
+  <template id="item-tpl">
+    <li class="item">
+      <button type="button" class="info" title="睇記錄">
+        <span class="name"></span>
+        <span class="meta"></span>
+      </button>
+      <div class="stepper">
+        <button type="button" class="minus" aria-label="用咗一">−</button>
+        <span class="qty"></span>
+        <button type="button" class="plus" aria-label="買咗一">＋</button>
+      </div>
+    </li>
+  </template>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

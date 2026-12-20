@@ -97,3 +97,21 @@ def test_update_then_delete(client):
     assert r.status_code == 204
     assert client.get(f"/items/{rice['id']}").status_code == 404
     assert client.get("/items").json() == []
+
+
+def test_frontend_is_served(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert "米缸" in r.text
+    assert 'rel="manifest"' in r.text
+
+    m = client.get("/manifest.webmanifest")
+    assert m.status_code == 200
+    assert m.json()["name"] == "米缸 MaiGong"
+
+    for path in ("/sw.js", "/app.js", "/style.css", "/icons/icon-192.png", "/icons/icon-512.png"):
+        assert client.get(path).status_code == 200, path
+
+    # API routes still win over the static mount
+    assert client.get("/health").json() == {"status": "ok"}

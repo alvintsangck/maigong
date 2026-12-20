@@ -1,6 +1,9 @@
+import mimetypes
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -21,6 +24,9 @@ async def lifespan(app: FastAPI):
     init_db()
     yield
 
+
+STATIC_DIR = Path(__file__).parent / "static"
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 app = FastAPI(title="米缸 MaiGong", lifespan=lifespan)
 
@@ -138,3 +144,8 @@ def list_movements(item_id: int, session: Session = Depends(get_session)):
         .order_by(col(StockMovement.created_at).desc(), col(StockMovement.id).desc())
     )
     return session.exec(query).all()
+
+
+# The PWA frontend. Mounted last so the API routes above take precedence;
+# served from the root so the service worker's scope covers the whole app.
+app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="frontend")
