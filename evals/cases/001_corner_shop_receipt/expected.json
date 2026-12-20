@@ -1,0 +1,17 @@
+{
+  "description": "中文街舖收據：有包裝數量要相乘（廁紙 10卷裝 x2），生抽要對返已有嘅「豉油」，膠袋、折扣、總數唔係貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 1, "name": "米", "unit": "kg", "category": "糧油"},
+    {"id": 2, "name": "廁紙", "unit": "卷", "category": "日用品"},
+    {"id": 3, "name": "雞蛋", "unit": "隻", "category": "雪櫃"},
+    {"id": 4, "name": "豉油", "unit": "支", "category": "調味"}
+  ],
+  "items": [
+    {"name": "米", "aliases": ["泰國香米", "香米", "泰國米"], "quantity": 5, "unit": "kg", "matches": "米"},
+    {"name": "廁紙", "aliases": ["卷紙"], "quantity": 20, "unit": "卷", "matches": "廁紙"},
+    {"name": "雞蛋", "aliases": ["蛋"], "quantity": 12, "unit": "隻", "matches": "雞蛋"},
+    {"name": "豉油", "aliases": ["生抽"], "quantity": 1, "unit": "支", "matches": "豉油"},
+    {"name": "牛奶", "aliases": ["鮮奶", "鮮牛奶"], "quantity": 2, "unit": "盒", "unit_aliases": ["支", "瓶", "公升", "l"], "matches": null}
+  ]
+}

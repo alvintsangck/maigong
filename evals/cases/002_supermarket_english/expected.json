@@ -1,0 +1,17 @@
+{
+  "description": "英文超市收據：英文名要對返中文已有物品，10PC x2 = 20 隻，PROMO、TOTAL、POINTS 唔係貨品。即食麵 5PK x3 按我哋屋企習慣記做 15 包。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 1, "name": "米", "unit": "kg", "category": "糧油"},
+    {"id": 2, "name": "廁紙", "unit": "卷", "category": "日用品"},
+    {"id": 3, "name": "雞蛋", "unit": "隻", "category": "雪櫃"},
+    {"id": 4, "name": "豉油", "unit": "支", "category": "調味"},
+    {"id": 5, "name": "洗潔精", "unit": "支", "category": "日用品"}
+  ],
+  "items": [
+    {"name": "米", "aliases": ["jasmine rice", "香米", "茉莉香米", "rice"], "quantity": 8, "unit": "kg", "matches": "米"},
+    {"name": "雞蛋", "aliases": ["eggs", "free range eggs", "走地雞蛋", "蛋"], "quantity": 20, "unit": "隻", "matches": "雞蛋"},
+    {"name": "洗潔精", "aliases": ["dishwash liquid", "dishwashing liquid", "dishwash liq", "洗碗液"], "quantity": 1, "unit": "支", "matches": "洗潔精"},
+    {"name": "即食麵", "aliases": ["instant noodle", "instant noodles", "公仔麵", "方便麵"], "quantity": 15, "unit": "包", "unit_aliases": ["個", "件"], "matches": null}
+  ]
+}

@@ -15,7 +15,10 @@
 <body>
   <header>
     <h1>米缸</h1>
-    <button id="add-btn" class="primary" type="button">＋ 加嘢</button>
+    <div class="header-actions">
+      <button id="scan-btn" type="button">📷 影相</button>
+      <button id="add-btn" class="primary" type="button">＋ 加嘢</button>
+    </div>
   </header>
 
   <main>
@@ -56,6 +59,34 @@
       <ul id="history-list"></ul>
       <div class="actions">
         <button type="button" id="delete-btn" class="danger">刪除呢樣嘢</button>
+        <button type="button" data-close>關閉</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="scan-dialog">
+    <div class="scan">
+      <h2>影相入貨</h2>
+      <div id="scan-pick">
+        <div class="segmented" role="radiogroup" aria-label="相嘅種類">
+          <label><input type="radio" name="kind" value="receipt" checked> 🧾 收據（買咗咩）</label>
+          <label><input type="radio" name="kind" value="shelf"> 🗄️ 櫃桶（而家有幾多）</label>
+        </div>
+        <label class="file-btn primary">揀相或者影相
+          <input id="scan-file" type="file" accept="image/*" hidden>
+        </label>
+        <p class="hint">Claude 會睇張相，列出佢見到嘅嘢。你確認咗先會改存貨。</p>
+      </div>
+      <p id="scan-busy" class="hint" hidden>Claude 睇緊張相…（大約十幾秒）</p>
+      <p id="scan-error" class="form-error" hidden></p>
+      <form id="scan-review" hidden>
+        <ul id="scan-list"></ul>
+        <div class="actions">
+          <button type="button" id="scan-again">再影過</button>
+          <button type="submit" class="primary" id="scan-apply">套用</button>
+        </div>
+      </form>
+      <div class="actions" id="scan-close-row">
         <button type="button" data-close>關閉</button>
       </div>
     </div>

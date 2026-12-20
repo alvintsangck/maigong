@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 
 from sqlmodel import Field, SQLModel
 
@@ -63,3 +64,43 @@ class StockAdjust(SQLModel):
     delta: float
     reason: str = "adjust"
     note: str | None = None
+
+
+# ---- photo scanning (step 3) ----
+
+
+class ScanProposal(SQLModel):
+    """One line Claude read from the photo, with our suggestion of what to do."""
+
+    name: str
+    quantity: float
+    unit: str
+    source_text: str
+    mode: str  # "add" (receipt: bought this many) or "set" (shelf: now have this many)
+    item_id: int | None  # existing item it matches, or None to create a new item
+    item_name: str | None
+    current_quantity: float | None
+    resulting_quantity: float
+
+
+class ScanResult(SQLModel):
+    kind: str
+    proposals: list[ScanProposal]
+
+
+class ApplyChange(SQLModel):
+    item_id: int | None = None
+    name: str
+    quantity: float = Field(ge=0)
+    unit: str = "件"
+    category: str | None = None
+    mode: Literal["add", "set"] = "add"
+
+
+class ApplyRequest(SQLModel):
+    changes: list[ApplyChange]
+
+
+class ApplyResult(SQLModel):
+    applied: int
+    items: list[ItemRead]

@@ -2,17 +2,25 @@ import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Response, status
+from collections.abc import Callable
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+from app import extract
 from app.db import get_session, init_db
 from app.models import (
+    ApplyRequest,
+    ApplyResult,
     Item,
     ItemCreate,
     ItemRead,
     ItemUpdate,
+    ScanProposal,
+    ScanResult,
     StockAdjust,
     StockMovement,
     utcnow,
@@ -144,6 +152,121 @@ def list_movements(item_id: int, session: Session = Depends(get_session)):
         .order_by(col(StockMovement.created_at).desc(), col(StockMovement.id).desc())
     )
     return session.exec(query).all()
+
+
+
+# ---------------------------------------------------------------------------
+# Photo scanning: upload -> Claude proposes changes -> user confirms -> apply
+# ---------------------------------------------------------------------------
+
+
+def get_extractor() -> Callable[..., extract.Extraction]:
+    """Dependency so tests can swap in a fake extractor and need no API key."""
+    if not extract.api_key_configured():
+        raise HTTPException(status_code=503, detail=extract.MISSING_KEY_HELP)
+    return extract.extract_items
+
+
+def _normalise(name: str) -> str:
+    return "".join(name.split()).casefold()
+
+
+@app.post("/receipts/scan", response_model=ScanResult)
+async def scan_photo(
+    file: UploadFile = File(...),
+    kind: str = Form("receipt"),
+    session: Session = Depends(get_session),
+    extractor: Callable[..., extract.Extraction] = Depends(get_extractor),
+):
+    if kind not in ("receipt", "shelf"):
+        raise HTTPException(status_code=422, detail="kind must be receipt or shelf")
+    if file.content_type not in extract.SUPPORTED_MEDIA_TYPES:
+        raise HTTPException(status_code=415, detail="請上載 JPEG、PNG、WebP 或 GIF 相")
+    image = await file.read()
+    if len(image) > extract.MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="相太大喇，最多 5 MB")
+
+    items = session.exec(select(Item)).all()
+    existing = [i.model_dump(include={"id", "name", "unit", "category"}) for i in items]
+    try:
+        result = await run_in_threadpool(
+            extractor, image, file.content_type, existing, kind=kind
+        )
+    except extract.ExtractionError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+    by_id = {i.id: i for i in items}
+    by_name = {_normalise(i.name): i for i in items}
+    mode = "add" if kind == "receipt" else "set"
+    proposals = []
+    for x in result.items:
+        match = by_id.get(x.matched_item_id) or by_name.get(_normalise(x.name))
+        current = match.quantity if match else None
+        if mode == "add":
+            resulting = (current or 0) + x.quantity
+        else:
+            resulting = x.quantity
+        proposals.append(
+            ScanProposal(
+                name=x.name,
+                quantity=x.quantity,
+                unit=match.unit if match else x.unit,
+                source_text=x.source_text,
+                mode=mode,
+                item_id=match.id if match else None,
+                item_name=match.name if match else None,
+                current_quantity=current,
+                resulting_quantity=resulting,
+            )
+        )
+    return ScanResult(kind=kind, proposals=proposals)
+
+
+@app.post("/receipts/apply", response_model=ApplyResult)
+def apply_scan(data: ApplyRequest, session: Session = Depends(get_session)):
+    """Apply the changes the user confirmed, all in one transaction."""
+    touched: list[Item] = []
+    for change in data.changes:
+        if change.item_id is not None:
+            item = get_item_or_404(session, change.item_id)
+        else:
+            item = session.exec(select(Item).where(Item.name == change.name)).first()
+
+        if item is None:
+            item = Item(
+                name=change.name,
+                unit=change.unit,
+                category=change.category,
+                quantity=change.quantity,
+            )
+            session.add(item)
+            session.flush()
+            if change.quantity > 0:
+                session.add(
+                    StockMovement(
+                        item_id=item.id, delta=change.quantity, reason="initial", note="影相加入"
+                    )
+                )
+            touched.append(item)
+            continue
+
+        if change.mode == "add":
+            delta, reason, note = change.quantity, "purchase", "掃描收據"
+        else:
+            delta, reason, note = change.quantity - item.quantity, "adjust", "影相點貨"
+        if delta == 0:
+            touched.append(item)
+            continue
+        item.quantity += delta
+        item.updated_at = utcnow()
+        session.add(item)
+        session.add(StockMovement(item_id=item.id, delta=delta, reason=reason, note=note))
+        touched.append(item)
+
+    session.commit()
+    for item in touched:
+        session.refresh(item)
+    return ApplyResult(applied=len(touched), items=[ItemRead.from_item(i) for i in touched])
 
 
 # The PWA frontend. Mounted last so the API routes above take precedence;

@@ -86,3 +86,35 @@ input {
 #history-list .delta.pos { color: #2e7d32; }
 #history-list .delta.neg { color: var(--danger); }
 #history-list small { color: var(--muted); display: block; }
+
+.header-actions { display: flex; gap: 8px; }
+.scan { padding: 18px; display: grid; gap: 12px; }
+.segmented { display: grid; gap: 6px; }
+.segmented label {
+  display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 1rem;
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+}
+.segmented input { width: auto; }
+.file-btn {
+  display: block; text-align: center; border-radius: 10px; padding: 12px; cursor: pointer;
+  background: var(--brand); color: var(--brand-ink); font-size: 1rem; margin-top: 4px;
+}
+.hint { color: var(--muted); font-size: .9rem; margin: 0; }
+#scan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
+#scan-list li {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+}
+#scan-list li.off { opacity: .45; }
+#scan-list input[type=checkbox] { width: 22px; height: 22px; grid-row: span 3; }
+#scan-list .line { font-weight: 600; }
+#scan-list .src { font-size: .8rem; color: var(--muted); }
+#scan-list .edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#scan-list .edit input[type=number] { width: 5.5em; padding: 6px 8px; }
+#scan-list .edit select {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 6px 8px; max-width: 12em;
+}
+#scan-list .result { font-size: .85rem; color: var(--muted); }
+[hidden] { display: none !important; }
+#scan-list li > :not(input) { grid-column: 2; }

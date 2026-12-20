@@ -187,6 +187,152 @@ $("#delete-btn").addEventListener("click", async () => {
   }
 });
 
+// ---- scan a receipt / shelf photo ----
+const scanDialog = $("#scan-dialog");
+let scanProposals = [];
+
+function scanStep(step) {
+  $("#scan-pick").hidden = step !== "pick";
+  $("#scan-busy").hidden = step !== "busy";
+  $("#scan-review").hidden = step !== "review";
+  $("#scan-close-row").hidden = step === "review";
+  if (step !== "error") $("#scan-error").hidden = true;
+}
+
+$("#scan-btn").addEventListener("click", () => {
+  $("#scan-file").value = "";
+  scanStep("pick");
+  scanDialog.showModal();
+});
+$("#scan-again").addEventListener("click", () => { $("#scan-file").value = ""; scanStep("pick"); });
+
+// Shrink big phone photos before upload (also turns HEIC into JPEG).
+async function shrinkImage(file, maxSide = 1600) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
+    return blob || file;
+  } catch {
+    return file; // browser can't decode it: send as is and let the server decide
+  }
+}
+
+$("#scan-file").addEventListener("change", async (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const kind = document.querySelector('input[name="kind"]:checked').value;
+  scanStep("busy");
+  try {
+    const image = await shrinkImage(file);
+    const form = new FormData();
+    form.append("file", image, "photo.jpg");
+    form.append("kind", kind);
+    const res = await fetch("/receipts/scan", { method: "POST", body: form });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : `出錯（${res.status}）`);
+    scanProposals = body.proposals;
+    if (scanProposals.length === 0) throw new Error("張相入面搵唔到貨品，試吓影清楚啲。");
+    renderProposals();
+    scanStep("review");
+  } catch (e) {
+    scanStep("pick");
+    const err = $("#scan-error");
+    err.textContent = e.message;
+    err.hidden = false;
+  }
+});
+
+function renderProposals() {
+  const list = $("#scan-list");
+  list.replaceChildren(...scanProposals.map((p, idx) => {
+    const li = document.createElement("li");
+    li.dataset.idx = idx;
+
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = true;
+    check.setAttribute("aria-label", `套用 ${p.name}`);
+
+    const line = document.createElement("div");
+    line.className = "line";
+    line.textContent = p.name;
+
+    const edit = document.createElement("div");
+    edit.className = "edit";
+    const verb = document.createElement("span");
+    verb.textContent = p.mode === "add" ? "買咗" : "而家有";
+    const qty = document.createElement("input");
+    qty.type = "number"; qty.min = "0"; qty.step = "any"; qty.setAttribute("inputmode", "decimal");
+    qty.value = fmt(p.quantity);
+    const unit = document.createElement("span");
+    unit.textContent = p.unit;
+    const target = document.createElement("select");
+    const asNew = new Option(`新增「${p.name}」`, "");
+    target.add(asNew);
+    for (const it of items) target.add(new Option(`→ ${it.name}`, String(it.id)));
+    target.value = p.item_id == null ? "" : String(p.item_id);
+    edit.append(verb, qty, unit, target);
+
+    const result = document.createElement("div");
+    result.className = "result";
+    const src = document.createElement("div");
+    src.className = "src";
+    src.textContent = `相入面：${p.source_text}`;
+
+    const refresh = () => {
+      const it = items.find((i) => String(i.id) === target.value);
+      const q = Number(qty.value || 0);
+      unit.textContent = it ? it.unit : p.unit;
+      const now = it ? it.quantity : 0;
+      const after = p.mode === "add" ? now + q : q;
+      result.textContent = it
+        ? `${it.name}：${fmt(now)} → ${fmt(after)} ${it.unit}`
+        : `新物品：${fmt(after)} ${p.unit}`;
+      li.classList.toggle("off", !check.checked);
+    };
+    [check, qty, target].forEach((el) => el.addEventListener("input", refresh));
+    refresh();
+
+    li.append(check, line, edit, result, src);
+    li._read = () => {
+      if (!check.checked) return null;
+      const it = items.find((i) => String(i.id) === target.value);
+      return {
+        item_id: it ? it.id : null,
+        name: it ? it.name : p.name,
+        quantity: Number(qty.value || 0),
+        unit: it ? it.unit : p.unit,
+        mode: p.mode,
+      };
+    };
+    return li;
+  }));
+}
+
+$("#scan-review").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const changes = [...$("#scan-list").children].map((li) => li._read()).filter(Boolean);
+  if (changes.length === 0) { scanDialog.close(); return; }
+  $("#scan-apply").disabled = true;
+  try {
+    const out = await api("/receipts/apply", { method: "POST", body: JSON.stringify({ changes }) });
+    scanDialog.close();
+    await load();
+    showStatus(`改咗 ${out.applied} 樣嘢`);
+  } catch (e) {
+    const err = $("#scan-error");
+    err.textContent = `套用唔到：${e.message}`;
+    err.hidden = false;
+  } finally {
+    $("#scan-apply").disabled = false;
+  }
+});
+
 document.querySelectorAll("[data-close]").forEach((b) =>
   b.addEventListener("click", () => b.closest("dialog").close()));
 

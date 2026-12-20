@@ -1,0 +1,17 @@
+{
+  "description": "櫃桶相（點貨）：數量係見到幾多就係幾多，唔係加落去。兩支「生抽」要對返已有嘅「豉油」。",
+  "kind": "shelf",
+  "existing_items": [
+    {"id": 1, "name": "米", "unit": "kg", "category": "糧油"},
+    {"id": 2, "name": "廁紙", "unit": "卷", "category": "日用品"},
+    {"id": 3, "name": "雞蛋", "unit": "隻", "category": "雪櫃"},
+    {"id": 4, "name": "豉油", "unit": "支", "category": "調味"},
+    {"id": 6, "name": "午餐肉", "unit": "罐", "category": "罐頭"}
+  ],
+  "items": [
+    {"name": "午餐肉", "aliases": ["午餐肉罐頭", "spam"], "quantity": 3, "unit": "罐", "matches": "午餐肉"},
+    {"name": "豉油", "aliases": ["生抽"], "quantity": 2, "unit": "支", "unit_aliases": ["瓶"], "matches": "豉油"},
+    {"name": "廁紙", "aliases": ["卷紙"], "quantity": 4, "unit": "卷", "matches": "廁紙"},
+    {"name": "雞蛋", "aliases": ["蛋"], "quantity": 6, "unit": "隻", "matches": "雞蛋"}
+  ]
+}

@@ -35,11 +35,43 @@ Icon 係 `scripts/make_icons.py` 用純 Python 畫出嚟嘅，想改就改完再
 uv run python scripts/make_icons.py
 ```
 
+## 影相入貨（Claude 睇收據）
+
+㩒介面右上角「📷 影相」，揀「收據」或者「櫃桶」再影相：
+
+- **收據**：Claude 列出買咗咩，數量會**加**落存貨
+- **櫃桶**：Claude 數吓見到幾多，存貨會**改做**呢個數
+
+Claude 會估每樣嘢係唔係你已經有嘅物品。你可以喺清單度改數量、改配對、剔走唔要嘅，㩒「套用」先會真正改存貨，每一筆都會入出入記錄。
+
+**要有 API key**：起 server 之前喺同一個 terminal 設定：
+
+```bash
+export ANTHROPIC_API_KEY=你條key   # 喺 https://platform.claude.com 開
+uv run uvicorn app.main:app --reload
+```
+
+冇設定嘅話，掃描 endpoint 會回 503，並講你知點樣設定，其他功能照用。條 key 唔會寫入 code，亦唔會印出嚟。用 Docker 就加 `-e ANTHROPIC_API_KEY`；部署去 Railway／Fly.io 就放入佢哋嘅 secrets。
+
+預設用 `claude-opus-5-5`，effort 係 `medium`，prompt 係 `v2`（喺 `app/extract.py` 改）。如果 Claude 嘅安全機制拒絕咗張相，API 會自動用另一個合適嘅 model 再試（server-side fallback）。
+
+## Eval：量度 Claude 睇得準唔準
+
+`evals/` 有一套標準答案（每個 case 一張相加一份人手寫嘅 JSON），同埋一個自動打分嘅 runner。可以比較唔同 prompt 或者 model。詳細設計同點樣加你自己嘅收據，睇 [evals/README.md](evals/README.md)。
+
+```bash
+uv run python -m evals.run_eval --dry-run    # 唔使 key，睇吓報告長咩樣
+uv run python -m evals.run_eval              # 真跑，要 ANTHROPIC_API_KEY
+uv run python -m evals.run_eval --config v1=claude-opus-5-5,v1 --config v2=claude-opus-5-5,v2
+```
+
 ## 跑測試
 
 ```bash
 uv run pytest -q
 ```
+
+測試入面 Claude 嘅 call 全部係假嘅，所以唔使 API key，亦唔使錢。
 
 ## 加新依賴
 
@@ -96,3 +128,5 @@ fly volumes create maigong_data --size 1
 | DELETE | `/items/{id}` | 刪除物品同佢嘅出入記錄（204） |
 | POST | `/items/{id}/adjust` | 加減存貨（正數＝買咗，負數＝用咗；減到負數就 400） |
 | GET | `/items/{id}/movements` | 睇出入記錄（最新排先） |
+| POST | `/receipts/scan` | 上載收據／櫃桶相（`file`、`kind` 係 `receipt` 或者 `shelf`），回建議改動，**唔會改存貨** |
+| POST | `/receipts/apply` | 套用你確認咗嘅改動（全部一齊成功或者一齊失敗） |
