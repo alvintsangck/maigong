@@ -1,5 +1,6 @@
 // 米缸 service worker: cache the app shell so it opens offline; API calls always go to the network.
-const CACHE = "maigong-shell-v3";
+// SHELL must only list public files. Never add an API path: it would keep stock data after logout.
+const CACHE = "maigong-shell-v4";
 const SHELL = [
   "/",
   "/style.css",
@@ -32,8 +33,10 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
         return res;
       })
       .catch(() => caches.match(req))
