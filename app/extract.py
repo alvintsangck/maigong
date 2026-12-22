@@ -39,7 +39,7 @@ DEFAULT_OLLAMA_MODEL = "qwen3-vl:8b-instruct"
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"
 DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
 DEFAULT_EFFORT = "medium"  # Claude only
-DEFAULT_PROMPT = "v2"
+DEFAULT_PROMPT = "v3"
 
 SUPPORTED_MEDIA_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024

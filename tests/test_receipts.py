@@ -279,8 +279,9 @@ def test_unknown_prompt_is_rejected():
         extract.ClaudeProvider(client=FakeClient(None)).extract(PNG, "image/png", [], prompt_version="nope")
 
 
-def test_v3_prompt_builds_but_v2_stays_the_default():
-    """v3 lost unit accuracy on evals/holdout, so it is opt-in (evals/RESULTS-v3.md)."""
-    assert extract.DEFAULT_PROMPT == "v2"
+def test_v3_is_the_default_prompt_and_v2_is_kept_for_comparison():
+    """Trade-off behind the default: evals/RESULTS-v3.md."""
+    assert extract.DEFAULT_PROMPT == "v3"
+    assert "v2" in extract.PROMPTS
     text = extract.build_prompt("v3", "receipt", [{"id": 7, "name": "乳酪", "unit": "杯"}])
     assert '"id": 7' in text and "pack size x number bought" in text
