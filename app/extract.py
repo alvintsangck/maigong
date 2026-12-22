@@ -89,7 +89,9 @@ Existing inventory items (JSON):
 
 For each product give its name, quantity and unit, and matched_item_id if it is
 one of the existing items, otherwise null.""",
-    # More explicit rules, written after looking at v1's mistakes in the eval.
+    # More explicit rules than v1. Written before any recorded real eval run.
+    # Two examples (toilet paper, jasmine rice) repeat lines from evals/cases,
+    # so v2's scores there may be flattering. Kept unchanged for comparison.
     "v2": """\
 You help a family in Hong Kong keep track of what is in their home.
 Look at the photo and list the household products in it.
@@ -113,6 +115,58 @@ Rules:
   bottles for everything else unless the existing item says otherwise.
 - If you cannot read a line, leave it out rather than guess.
 - source_text: copy the receipt line (or describe what you saw on the shelf).""",
+    # Written after v2's real run on evals/cases (noodles counted in packs, soy
+    # sauce in the wrong unit, a carrier bag listed) and after finding that v2's
+    # egg count changed with the list of existing items. The examples avoid the
+    # products in evals/cases and evals/holdout. Results: evals/RESULTS-v3.md.
+    "v3": """\
+You help a family in Hong Kong keep a stock list of their home.
+Read the photo and list the household products in it.
+
+Photo type: {kind_description}
+
+Existing inventory items (JSON):
+{existing_items}
+
+Go through the photo from top to bottom. For each line first decide: is this
+stock, something the family bought to eat or use up at home?
+- Not stock, so skip the line completely: any bag to carry the shopping home
+  (購物袋, plastic bag, carrier bag, bag charge), discounts, coupons, totals,
+  payment, change, points, shop details, and lines you cannot read. A carrying
+  bag is skipped even though it has its own count and price.
+- Stock: list it, also when it is not an existing item. A promotion printed
+  under a product does not remove that product.
+
+quantity on a receipt = pack size x number bought.
+- Number bought is the count column: "x3", or a bare "3" before the price.
+- Pack size is the number of pieces in one pack, printed in the product text:
+  "6PC", "6PCS", "6PK", "6'S", "6片裝". If there is none, pack size is 1.
+- Do this multiplication on every line. New products (matched_item_id null)
+  need it just as much as existing items:
+  "YOGURT 4PK   3" is 4 x 3 = 12 杯. "電芯 8粒裝   x2" is 8 x 2 = 16 粒.
+- G, KG, ML and L are sizes, not pack sizes. Grains and flour are kept in kg:
+  "FLOUR 2KG   3" is 2 x 3 = 6 kg. For everything else ignore the size and
+  count containers: "汽水 1.25L   x2" is 2 支, never litres.
+On a shelf photo, quantity is the number of single pieces you can see.
+
+unit and matched_item_id:
+- If the product is an existing item, or a variety of one, set matched_item_id
+  to its id and copy that item's unit exactly. Match by meaning across
+  languages, not by spelling: "全脂乳酪" is a variety of "乳酪".
+- Otherwise matched_item_id is null. Give a short everyday name in Traditional
+  Chinese, without brand or size, and the usual Hong Kong counter: 支 for
+  bottles and tubes, 罐 for cans, 盒 for boxes and cartons, 包 for bags and
+  sachets, 卷 for rolls, 粒 / 隻 / 個 for loose pieces.
+
+source_text: copy the receipt line with its pack size and count (or describe
+what you saw on the shelf).
+
+
+Before you answer, check the list once more:
+1. Remove any carrying bag (購物袋, 環保袋, plastic bag). It is not stock.
+2. For every line whose text has a pack size, quantity must be pack size x
+   number bought, never the number bought alone.
+3. Every item with a matched_item_id has exactly the unit of that item.""",
 }
 
 KIND_DESCRIPTIONS = {

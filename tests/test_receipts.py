@@ -277,3 +277,10 @@ def test_claude_available_only_with_key(monkeypatch):
 def test_unknown_prompt_is_rejected():
     with pytest.raises(ValueError):
         extract.ClaudeProvider(client=FakeClient(None)).extract(PNG, "image/png", [], prompt_version="nope")
+
+
+def test_v3_prompt_builds_but_v2_stays_the_default():
+    """v3 lost unit accuracy on evals/holdout, so it is opt-in (evals/RESULTS-v3.md)."""
+    assert extract.DEFAULT_PROMPT == "v2"
+    text = extract.build_prompt("v3", "receipt", [{"id": 7, "name": "乳酪", "unit": "杯"}])
+    assert '"id": 7' in text and "pack size x number bought" in text
