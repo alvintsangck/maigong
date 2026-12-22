@@ -22,6 +22,8 @@ evals/
 ├── scoring.py                 # 純 Python 打分：唔 call API、有單元測試
 ├── run_eval.py                # 逐個 case call model（Ollama 或 Claude）→ 打分 → 出報告
 ├── make_samples.py            # 整 3 張合成示範圖（平時唔使用）
+├── reports/                   # 揀出嚟公開嘅真跑報告（入 git）
+├── private/                   # 你自己嘅真收據（唔入 git，要自己開）
 └── results/                   # 每次跑嘅報告（唔入 git）
 ```
 
@@ -126,7 +128,11 @@ uv run python -m evals.run_eval --config local=qwen3-vl:8b-instruct --config cla
 
 報告會將每個版本排成一欄，再逐個 case 比較，連成本（本地係 $0）同每張相用幾多秒都有。本地 model 免費但慢，Claude 要錢但快，eval 會將兩樣擺埋一齊畀你揀。
 
-`v1` 係最簡單嘅 baseline，`v2` 係睇完 v1 犯咗咩錯之後先加嘅規則。呢個「跑 → 睇錯處 → 改 → 再跑」嘅循環，就係 eval 最大嘅用處。
+`v1` 係最簡單嘅 baseline，`v2` 加咗更明確嘅規則，例如包裝數量要相乘、唔好列總數同膠袋。`v2` 喺第一份有紀錄嘅真跑報告之前已經寫好，所以佢唔係根據嗰份報告嘅錯處改出嚟。
+
+**v2 嘅分數有水份。** 佢嘅例子「廁紙 10卷裝 x2」同「JASMINE RICE 8KG」同 case 001、002 嘅內容重疊，即係 prompt 已經見過部分測試題。所以數量準確率由 77% 升到 92%，唔可以當係真進步。報告喺 [reports/2026-12-20-qwen3-vl-8b-v1-v2.md](reports/2026-12-20-qwen3-vl-8b-v1-v2.md)。
+
+之後改 prompt 就應該跟「跑 → 睇錯處 → 改 → 用未見過嘅 case 再跑」呢個循環，咁先係 eval 最大嘅用處。
 
 ## 設計 5：唔使錢都試到
 
@@ -153,18 +159,18 @@ uv run python -m evals.run_eval                  # 用本地 model 真跑
 
 3 張示範圖係電腦畫出嚟嘅，太乾淨，分數會好過現實。**真正有用嘅係你自己嘅相。**
 
-1. 開一個新 folder，例如 `evals/cases/010_wellcome_dec/`。用數字開頭會比較易排序。
+1. 開一個新 folder，例如 `evals/private/010_wellcome_dec/`。用數字開頭會比較易排序。`evals/private/` 唔會入 git。
 2. 將相放入去，改名做 `image.jpg`（或者 `.png`、`.webp`）。最好用手機影，唔好太細，5 MB 以內。
 3. 抄一份示範嘅 `expected.json` 過嚟改：
    - `existing_items`：寫低當時屋企有咩，`id` 求其但唔好重複就得
    - `items`：張相入面**每一樣**貨品都要寫，唔好淨係寫 model 認到嘅
    - 諗多幾個 `aliases`：英文名、簡稱、收據上嘅縮寫
    - 真係點答都得嘅就加 `"optional": true`
-4. 跑 `uv run pytest -q tests/test_eval_scoring.py`，check 吓 label 格式啱唔啱。
-5. 跑 eval，打開 `report.md` 睇 Details。
+4. 跑 `uv run python -m evals.run_eval --cases evals/private --dry-run`，check 吓 label 讀唔讀到。
+5. 跑 `uv run python -m evals.run_eval --cases evals/private`，打開 `report.md` 睇 Details。
 
 **實用貼士：**
 - **先求多樣，再求多。** 唔同舖頭、中英文、皺咗嘅、影斜咗嘅、手寫單、雪櫃相。10 至 20 個唔同類型嘅 case，好過 50 張同一間超市嘅單。
 - **model 錯咗，未必係 model 錯。** 睇 Details 嗰陣，先問自己 label 係咪寫錯或者寫得唔清楚。改咗 label 就用 `--rescore`。
 - **唔好用同一批 case 嚟改 prompt 又嚟報成績。** case 多咗之後，留幾個唔好睇住嚟改 prompt，最後先用佢哋 check 吓係咪真係進步咗，定只係啱晒呢幾張相。
-- **私隱：** 收據可能有會員號碼、信用卡尾數同地址。`evals/cases/` 會入 git，push 去公開 repo 之前記得遮咗或者唔好 commit 真相。
+- **私隱：** 收據可能有會員號碼、信用卡尾數同地址。真收據放 `evals/private/`，唔好放 `evals/cases/`，因為後者會入 git。想公開某張，就要先遮晒呢啲資料。

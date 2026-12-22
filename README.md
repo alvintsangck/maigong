@@ -1,6 +1,34 @@
 # 米缸 MaiGong
 
-屋企存貨 API：米缸就嚟見底嗰陣，提你要補貨。
+> **In short:** MaiGong ("rice jar") is a home inventory app for a Hong Kong household. It tracks what is in stock, warns when something is running low, and reads receipt or shelf photos with a vision model. The model runs locally through Ollama by default, with Claude as an optional provider. You review every proposed change before stock is updated. Built with FastAPI, SQLModel, SQLite and a mobile PWA, with a small eval harness for comparing prompts and models.
+
+屋企存貨 app：米缸就嚟見底嗰陣，提你要補貨；影張收據，AI 幫你入貨。
+
+- [架構](#架構)
+- [Eval 結果](#結果)
+- [限制](#限制)
+
+## 架構
+
+```mermaid
+flowchart LR
+    PWA["手機 PWA<br>app/static/"] -->|HTTP / JSON| API["FastAPI<br>app/main.py"]
+    API -->|SQLModel| DB[("SQLite")]
+    API -->|相 + 已有物品| EX["讀相 provider<br>app/extract.py"]
+    EX -->|預設| OLL["本機 Ollama<br>qwen3-vl:8b-instruct"]
+    EX -.->|可選| CL["Claude API"]
+    EVAL["Eval runner<br>evals/run_eval.py"] --> EX
+    EVAL --> SCORE["評分<br>evals/scoring.py"]
+```
+
+影相入貨嘅流程：
+
+1. PWA 將張相傳去 `POST /receipts/scan`。相只會喺記憶體處理，app 唔會儲低。
+2. `app/extract.py` 將張相同已有物品清單交畀 model，要求佢跟固定 JSON schema 回答，再用 Pydantic 驗證。Model 作出嚟嘅物品 id 會被清走。
+3. API 只係回傳建議改動，**唔會改存貨**。
+4. 你檢查、修改同確認之後，`POST /receipts/apply` 先會喺同一個 transaction 入面更新存貨同出入記錄。
+
+`app/extract.py` 唔依賴 FastAPI 或者資料庫，所以 app 同 eval 行嘅係同一段讀相 code。評分就刻意同 app 嘅配對邏輯分開，避免兩邊一齊錯。
 
 ## 安裝同起動
 
@@ -78,6 +106,33 @@ uv run python -m evals.run_eval              # 用預設本地 model 真跑
 uv run python -m evals.run_eval --config v1=qwen3-vl:8b-instruct,v1 --config v2=qwen3-vl:8b-instruct,v2
 ```
 
+### 結果
+
+2026-12-20 用本機 `qwen3-vl:8b-instruct` 跑，3 張圖，共 13 件貨品：
+
+| 指標 | prompt v1 | prompt v2 |
+| --- | --- | --- |
+| F1 | 96% | 96% |
+| Precision | 93% | 93% |
+| Recall | 100% | 100% |
+| 數量啱 | 77%（10/13） | 92%（12/13） |
+
+完整報告（包括逐個錯處）：[evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md)
+
+**睇呢啲數字要留意：**
+
+- **3 張都係電腦畫嘅合成圖**，唔係真相。樣本好細，圖又乾淨，唔代表真收據嘅表現。
+- **77% 升到 92% 唔可以當係真進步。** v2 prompt 入面嘅例子（「廁紙 10卷裝 x2」同「JASMINE RICE 8KG」）同測試收據嘅內容重疊。v2 只係比 v1 多啱 2 件貨品嘅數量，其中一件就係廁紙。要換走重疊嘅例子，再用未見過嘅相測試，先知有冇真進步。
+
+## 限制
+
+- **未有登入保護。** 任何開到個網址嘅人都可以睇同改存貨，所以唔好直接部署上公開網絡。
+- **未用真收據測試過。** 目前嘅 eval 只有 3 張合成圖。
+- **膠袋會被當成貨品。** v2 prompt 已經叫 model 唔好列，但佢照列。
+- **包裝數量會計錯。** 例如即食麵 5 包裝 x3，標準答案係 15 包，兩個 prompt 都答 3 包。
+
+所以掃描結果一定要人手確認先會入存貨。
+
 ## 跑測試
 
 ```bash
@@ -104,7 +159,7 @@ SQLite 檔喺 container 入面嘅 `/data/inventory.db`（`DATABASE_URL=sqlite://
 
 ## 部署（Railway／Fly.io）
 
-兩個都要你自己開帳戶，下面只係大概步驟。**SQLite 一定要放喺 persistent volume**，否則每次 deploy 都會清晒啲數據。另外，部署出去之後全世界都撳得到，而呢個 app 仲未有登入功能，所以上線之前最好加返密碼保護，或者只喺私人網絡度用。
+兩個都要你自己開帳戶，下面只係大概步驟。**SQLite 一定要放喺 persistent volume**，否則每次 deploy 都會清晒啲數據。另外，部署出去之後全世界都撳得到，而呢個 app 仲未有登入功能，所以上線之前一定要先加登入保護，或者只喺私人網絡度用。
 
 **Railway**
 1. 開一個新 project，揀「Deploy from GitHub repo」（佢會自動用個 Dockerfile）
