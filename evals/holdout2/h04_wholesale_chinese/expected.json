@@ -1,0 +1,15 @@
+{
+  "description": "中文批發收據：濕紙巾跟已有單位計包（唔係計片）；第2件半價唔係包裝數；環保購物袋唔係貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 2, "name": "濕紙巾", "unit": "包", "category": "日用品"},
+    {"id": 3, "name": "豆奶", "unit": "包", "category": "飲品"},
+    {"id": 8, "name": "米", "unit": "kg", "category": "糧油"}
+  ],
+  "items": [
+    {"name": "濕紙巾", "aliases": ["濕巾"], "quantity": 6, "unit": "包", "matches": "濕紙巾"},
+    {"name": "梳打水", "aliases": ["蘇打水", "soda water"], "quantity": 16, "unit": "罐", "matches": null},
+    {"name": "豆奶", "aliases": ["豆漿"], "quantity": 24, "unit": "包", "unit_aliases": ["盒"], "matches": "豆奶"},
+    {"name": "紙杯", "aliases": ["即棄紙杯"], "quantity": 50, "unit": "隻", "unit_aliases": ["個"], "matches": null}
+  ]
+}
