@@ -1,4 +1,5 @@
 import mimetypes
+import re
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -170,6 +171,15 @@ def _normalise(name: str) -> str:
     return "".join(name.split()).casefold()
 
 
+def _names_differ(a: str, b: str) -> bool:
+    """True if the names share no Chinese character and no English word."""
+
+    def parts(name: str) -> set[str]:
+        return set(re.findall(r"[a-z]+|[\u3400-\u9fff]", name.casefold()))
+
+    return parts(a).isdisjoint(parts(b))
+
+
 @app.post("/receipts/scan", response_model=ScanResult)
 async def scan_photo(
     file: Annotated[UploadFile, File()],
@@ -209,6 +219,7 @@ async def scan_photo(
                 mode=mode,
                 item_id=match.id if match else None,
                 item_name=match.name if match else None,
+                name_differs=match is not None and _names_differ(x.name, match.name),
                 current_quantity=current,
                 resulting_quantity=resulting,
             )

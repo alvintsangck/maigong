@@ -121,6 +121,7 @@ input {
 #scan-list input[type=checkbox] { width: 22px; height: 22px; grid-row: span 3; }
 #scan-list .line { font-weight: 600; }
 #scan-list .src { font-size: .8rem; color: var(--muted); }
+#scan-list .warn { font-size: .85rem; padding: 6px 8px; border-radius: 8px; background: var(--low); border: 1px solid var(--low-edge); }
 #scan-list .edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 #scan-list .edit input[type=number] { width: 5.5em; padding: 6px 8px; }
 #scan-list .edit select {

@@ -107,6 +107,36 @@ def test_scan_matches_by_name_when_claude_gives_no_id(client, fake_extractor):
     assert p["item_id"] == tp["id"] and p["resulting_quantity"] == 13
 
 
+@pytest.mark.parametrize(
+    "read_name, existing, differs",
+    [
+        ("粉絲", "醋", True),
+        ("Vermicelli", "醋", True),
+        ("泰國香米", "米", False),
+        ("Brown Rice", "rice", False),
+        # the same thing under another name also asks the user to check
+        ("生抽", "豉油", True),
+    ],
+)
+def test_scan_flags_links_between_unlike_names(
+    client, fake_extractor, read_name, existing, differs
+):
+    known = item(client, name=existing, unit="支", quantity=1)
+    fake_extractor.result = Extraction(
+        items=[
+            ExtractedItem(
+                name=read_name, quantity=4, unit="包", matched_item_id=known["id"], source_text="x"
+            ),
+            ExtractedItem(
+                name="牙籤", quantity=1, unit="盒", matched_item_id=None, source_text="牙籤"
+            ),
+        ]
+    )
+    linked, new = scan(client).json()["proposals"]
+    assert linked["name_differs"] is differs
+    assert new["name_differs"] is False
+
+
 def test_shelf_scan_sets_counts(client, fake_extractor):
     eggs = item(client, name="雞蛋", unit="隻", quantity=10)
     fake_extractor.result = Extraction(

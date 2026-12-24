@@ -91,4 +91,5 @@ See the [results for the rules](evals/RESULTS-receipt-rules.md) for each mistake
 
 - **One shared password.** There are no separate accounts, so you cannot see who changed what. Removing one device means changing the password, which logs everyone out.
 - **Not tested on real receipts.**
-- **A new product can be linked to the wrong existing item.** In one test, glass noodles were linked to vinegar. Check the suggested item before you confirm.
+- **A new product can be linked to the wrong existing item.** The review screen warns when the names look unrelated, which caught 4 of 5 wrong links in [testing](evals/RESULTS-linking.md). It misses names that share a character, such as 錫紙 and 保鮮紙.
+- **Lengths can be mistaken for quantities.** A 10 m roll of foil was counted as 10.

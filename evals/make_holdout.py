@@ -6,8 +6,8 @@ have, they are ordinary cases and you need new held-out ones.
 
 holdout2 was added for app/receipt_rules.py, because the mistakes on holdout were
 already known when those rules were written. holdout3 was added the same way for
-the rule that stops weights being read as quantities, and holdout4 for prompt v4:
-most of its products are new, next to existing items of a similar kind.
+the rule that stops weights being read as quantities, and holdout4 for
+linking: most of its products are new, next to existing items of a similar kind.
 
     uv run --with playwright python -m evals.make_holdout holdout4
 """
