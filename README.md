@@ -119,7 +119,7 @@ uv run --env-file .env uvicorn app.main:app --reload
 
 用 Docker 跑嘅話，container 入面要連返部 Mac 嘅 Ollama：加 `-e OLLAMA_HOST=http://host.docker.internal:11434`。
 
-兩個 provider 用同一套 prompt（預設 `v2`）同同一個 JSON 格式，所以可以用 eval 公平比較。用 Claude 嗰陣，如果安全機制拒絕咗張相，API 會自動用另一個合適嘅 model 再試（server-side fallback）。
+兩個 provider 用同一套 prompt（預設 `v3`）同同一個 JSON 格式，所以可以用 eval 公平比較。用 Claude 嗰陣，如果安全機制拒絕咗張相，API 會自動用另一個合適嘅 model 再試（server-side fallback）。
 
 ## Eval：量度 AI 睇得準唔準
 
@@ -128,10 +128,21 @@ uv run --env-file .env uvicorn app.main:app --reload
 ```bash
 uv run python -m evals.run_eval --dry-run    # 唔使任何 model，睇吓報告長咩樣
 uv run python -m evals.run_eval              # 用預設本地 model 真跑
-uv run python -m evals.run_eval --config v1=qwen3-vl:8b-instruct,v1 --config v2=qwen3-vl:8b-instruct,v2
+uv run python -m evals.run_eval --config v2=qwen3-vl:8b-instruct,v2 --config v3=qwen3-vl:8b-instruct,v3
 ```
 
 ### 結果
+
+App 預設用 prompt `v3`。2026-12-21 用本機 `qwen3-vl:8b-instruct` 跑 3 張調 prompt 時未用過嘅合成收據（held-out，共 14 件貨品）：
+
+| 指標 | prompt v2 | prompt v3 |
+| --- | --- | --- |
+| 數量啱 | 50%（7/14） | 71%（10/14） |
+| 單位啱 | 86%（12/14） | 79%（11/14） |
+
+F1、precision 同 recall 兩版都係 100%。**v3 嘅單位準確度退步咗**，轉用佢係取捨：數量錯嘅影響大過單位用字錯。每套圖只有 13 至 14 件貨品，錯一件就差約 7 個百分點，所以只可以當方向參考。原有 3 張圖嘅 v2 對 v3 結果同逐個錯處：[evals/RESULTS-v3.md](evals/RESULTS-v3.md)
+
+#### 較早嘅 v1 對 v2
 
 2026-12-20 用本機 `qwen3-vl:8b-instruct` 跑，3 張圖，共 13 件貨品：
 
@@ -146,15 +157,15 @@ uv run python -m evals.run_eval --config v1=qwen3-vl:8b-instruct,v1 --config v2=
 
 **睇呢啲數字要留意：**
 
-- **3 張都係電腦畫嘅合成圖**，唔係真相。樣本好細，圖又乾淨，唔代表真收據嘅表現。
-- **77% 升到 92% 唔可以當係真進步。** v2 prompt 入面嘅例子（「廁紙 10卷裝 x2」同「JASMINE RICE 8KG」）同測試收據嘅內容重疊。v2 只係比 v1 多啱 2 件貨品嘅數量，其中一件就係廁紙。要換走重疊嘅例子，再用未見過嘅相測試，先知有冇真進步。
+- **全部都係電腦畫嘅合成圖**，唔係真相。樣本好細，圖又乾淨，唔代表真收據嘅表現。
+- **77% 升到 92% 唔可以當係真進步。** v2 prompt 入面嘅例子（「廁紙 10卷裝 x2」同「JASMINE RICE 8KG」）同測試收據嘅內容重疊。v2 只係比 v1 多啱 2 件貨品嘅數量，其中一件就係廁紙。v3 已經換走重疊嘅例子，並用上面嘅 held-out 收據測試。
 
 ## 限制
 
 - **得一個屋企共用密碼。** 冇個別帳戶，所以睇唔到邊個改咗嘢；要踢走一部機就要改密碼，所有人都要重新登入。詳情睇[登入保護](#登入保護)。
-- **未用真收據測試過。** 目前嘅 eval 只有 3 張合成圖。
-- **膠袋會被當成貨品。** v2 prompt 已經叫 model 唔好列，但佢照列。
-- **包裝數量會計錯。** 例如即食麵 5 包裝 x3，標準答案係 15 包，兩個 prompt 都答 3 包。
+- **未用真收據測試過。** 目前嘅 eval 只有 6 張合成圖（3 張原有、3 張 held-out）。
+- **膠袋會被當成貨品。** v2 同 v3 prompt 都叫 model 唔好列，但原有 case 嗰行「膠袋」佢照列。
+- **包裝數量會計錯。** v3 改善咗但未解決，例如 held-out 嘅吞拿魚 4 罐裝 x2，標準答案係 8 罐，佢答 2 罐。
 
 所以掃描結果一定要人手確認先會入存貨。
 

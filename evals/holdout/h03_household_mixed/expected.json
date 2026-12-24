@@ -1,0 +1,17 @@
+{
+  "description": "中文日用品收據：同一行有容量同包裝數；垃圾袋係貨品，購物袋徵費唔係；砂糖跟已有單位用 kg。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 1, "name": "蠔油", "unit": "支", "category": "調味"},
+    {"id": 4, "name": "砂糖", "unit": "kg", "category": "糧油"},
+    {"id": 6, "name": "燈泡", "unit": "個", "category": "日用品"},
+    {"id": 7, "name": "花生醬", "unit": "樽", "category": "早餐"}
+  ],
+  "items": [
+    {"name": "啤酒", "aliases": ["beer", "罐裝啤酒"], "quantity": 12, "unit": "罐", "matches": null},
+    {"name": "蠔油", "aliases": ["oyster sauce"], "quantity": 2, "unit": "支", "matches": "蠔油"},
+    {"name": "砂糖", "aliases": ["糖", "白砂糖"], "quantity": 2, "unit": "kg", "matches": "砂糖"},
+    {"name": "燈泡", "aliases": ["LED燈泡", "led 燈泡"], "quantity": 6, "unit": "個", "unit_aliases": ["粒"], "matches": "燈泡"},
+    {"name": "垃圾袋", "aliases": ["垃圾膠袋"], "quantity": 60, "unit": "個", "unit_aliases": ["隻"], "matches": null}
+  ]
+}

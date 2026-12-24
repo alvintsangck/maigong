@@ -19,9 +19,12 @@ evals/
 │   │   └── expected.json      # 你人手寫嘅標準答案
 │   ├── 002_supermarket_english/
 │   └── 003_pantry_shelf/
+├── holdout/                   # 調 prompt 時未用過嘅收據，格式同 cases 一樣
 ├── scoring.py                 # 純 Python 打分：唔 call API、有單元測試
 ├── run_eval.py                # 逐個 case call model（Ollama 或 Claude）→ 打分 → 出報告
 ├── make_samples.py            # 整 3 張合成示範圖（平時唔使用）
+├── make_holdout.py            # 整 holdout 嘅合成收據（平時唔使用）
+├── RESULTS-v3.md              # v2 對 v3 嘅結果
 ├── reports/                   # 揀出嚟公開嘅真跑報告（入 git）
 ├── private/                   # 你自己嘅真收據（唔入 git，要自己開）
 └── results/                   # 每次跑嘅報告（唔入 git）
@@ -131,6 +134,8 @@ uv run python -m evals.run_eval --config local=qwen3-vl:8b-instruct --config cla
 `v1` 係最簡單嘅 baseline，`v2` 加咗更明確嘅規則，例如包裝數量要相乘、唔好列總數同膠袋。`v2` 喺第一份有紀錄嘅真跑報告之前已經寫好，所以佢唔係根據嗰份報告嘅錯處改出嚟。
 
 **v2 嘅分數有水份。** 佢嘅例子「廁紙 10卷裝 x2」同「JASMINE RICE 8KG」同 case 001、002 嘅內容重疊，即係 prompt 已經見過部分測試題。所以數量準確率由 77% 升到 92%，唔可以當係真進步。報告喺 [reports/2026-12-20-qwen3-vl-8b-v1-v2.md](reports/2026-12-20-qwen3-vl-8b-v1-v2.md)。
+
+**App 而家預設用 `v3`。** 佢換走咗同 case 重疊嘅例子，並用 `holdout/` 嘅收據測過：數量比 v2 準，但單位差咗。結果同取捨睇 [RESULTS-v3.md](RESULTS-v3.md)。
 
 之後改 prompt 就應該跟「跑 → 睇錯處 → 改 → 用未見過嘅 case 再跑」呢個循環，咁先係 eval 最大嘅用處。
 

@@ -1,0 +1,17 @@
+{
+  "description": "英文超市收據：4PK x2 = 8 罐、10PC x4 = 40 粒；重量同容量唔係包裝數；CARRIER BAG 同折扣唔係貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 3, "name": "橄欖油", "unit": "支", "category": "調味"},
+    {"id": 4, "name": "吞拿魚", "unit": "罐", "category": "罐頭"},
+    {"id": 6, "name": "咖啡粉", "unit": "包", "category": "飲品"},
+    {"id": 8, "name": "意粉", "unit": "包", "category": "糧油"}
+  ],
+  "items": [
+    {"name": "橙汁", "aliases": ["orange juice", "鮮橙汁"], "quantity": 2, "unit": "支", "unit_aliases": ["盒"], "matches": null},
+    {"name": "吞拿魚", "aliases": ["tuna", "tuna chunks", "吞拿魚罐頭", "吞拿魚塊", "金槍魚", "金槍魚罐頭"], "quantity": 8, "unit": "罐", "matches": "吞拿魚"},
+    {"name": "意粉", "aliases": ["spaghetti", "意大利粉"], "quantity": 3, "unit": "包", "matches": "意粉"},
+    {"name": "橄欖油", "aliases": ["olive oil"], "quantity": 1, "unit": "支", "matches": "橄欖油"},
+    {"name": "咖啡膠囊", "aliases": ["coffee capsule", "coffee capsules", "咖啡粉囊", "膠囊咖啡"], "quantity": 40, "unit": "粒", "unit_aliases": ["個"], "matches": null}
+  ]
+}
