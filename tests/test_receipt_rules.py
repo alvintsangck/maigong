@@ -1,7 +1,7 @@
 import pytest
 
 from app.extract import ExtractedItem, Extraction, clean_up
-from app.receipt_rules import count_not_weight, is_carrier_bag, pack_quantity
+from app.receipt_rules import count_not_size, is_carrier_bag, pack_quantity
 
 
 @pytest.mark.parametrize(
@@ -99,14 +99,21 @@ def test_pack_quantity(line, quantity, unit, tracked, expected):
         ("即溶粉 500G x2", 1000, "g", "g", (1000, "g")),
         # new products sold by the kilogram
         ("糙米 2KG x3", 6, "kg", None, (6, "kg")),
-        # already right, or no weight printed
+        # lengths
+        ("繩 20M x3", 60, "卷", None, (3, "卷")),
+        ("繩 20M x3", 60, "米", None, (3, "卷")),
+        ("ROPE 20M 1 15.00", 20, "卷", None, (1, "卷")),
+        ("膠紙 5CM 20M x2", 40, "個", None, (2, "個")),
+        ("膠紙 20M x 5CM x2", 40, "個", None, (2, "個")),
+        ("布 3碼 x2", 6, "碼", "碼", (6, "碼")),
+        # already right, or no size printed
         ("果汁 1L x2", 2, "盒", None, (2, "盒")),
         ("果汁 1L 6包裝 x2", 12, "包", None, (12, "包")),
         ("蘋果 x3", 3, "個", None, (3, "個")),
     ],
 )
-def test_count_not_weight(line, quantity, unit, tracked, expected):
-    assert count_not_weight(line, quantity, unit, tracked) == expected
+def test_count_not_size(line, quantity, unit, tracked, expected):
+    assert count_not_size(line, quantity, unit, tracked) == expected
 
 
 def test_weight_and_pack_size_on_one_line():

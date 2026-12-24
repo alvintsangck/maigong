@@ -28,9 +28,15 @@ PACK_EN = re.compile(r"(\d+)\s*(pcs?|pks?|packs?|ct|'s)(?![a-z])")
 
 COUNT = re.compile(r"(?<![a-z0-9])[x×*]\s*(\d+)(?![\d.])|(?<![\d.])(\d+)\s*[x×*](?![a-z0-9])")
 PRICE = re.compile(r"-?\$?\s*\d+\.\d{1,2}(?!\d)")
-SIZE = re.compile(r"(\d+(?:\.\d+)?)\s*(kg|g|ml|l|公斤|克|公升|毫升)(?![a-z])")
+WEIGHTS = {"kg", "g", "公斤", "克", "斤", "磅", "lb"}
+VOLUMES = {"l", "ml", "公升", "毫升"}
+LENGTHS = {"m", "cm", "公尺", "米", "厘米", "呎", "尺", "碼", "ft"}
+MEASURES = WEIGHTS | VOLUMES | LENGTHS
+# 米 is left out because it is also rice
+SIZE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(kg|g|ml|l|cm|m|ft|公斤|克|公升|毫升|公尺|厘米|呎|尺|碼)(?![a-z])"
+)
 CONTAINERS = set("包盒箱袋排板")
-MEASURES = {"kg", "g", "l", "ml", "公斤", "克", "公升", "毫升", "斤", "磅", "lb"}
 
 
 class Pack(NamedTuple):
@@ -85,12 +91,12 @@ def find_count(text: str, m: re.Match, quantity: float) -> int | None:
     return None
 
 
-def count_not_weight(
+def count_not_size(
     line: str, quantity: float, unit: str, tracked_unit: str | None
 ) -> tuple[float, str]:
-    """Turn "500G x2 = 1000 g" back into 2 packs; the weight is only the product's size.
+    """Turn "500G x2 = 1000 g" back into 2 packs. Weight, volume and length are only sizes.
 
-    Items tracked by weight stay that way, and so do new products sold by the
+    Items tracked by such a unit stay that way, and so do new products sold by the
     kilogram, because the household keeps rice and flour in kg.
     """
     text = _plain(line)
@@ -101,15 +107,16 @@ def count_not_weight(
     if tracked_unit is None and size[2] in ("kg", "公斤"):
         return quantity, unit
 
-    is_weight = _plain(unit) in MEASURES
+    is_measure = _plain(unit) in MEASURES
     count = find_count(text, size, quantity)
-    if not is_weight and (count is None or quantity != count * float(size[1])):
+    totals = [(count or 0) * float(s[1]) for s in sizes]  # "30CM 10M" prints two
+    if not is_measure and (count is None or quantity not in totals):
         return quantity, unit
     if count is None:
         packs = quantity / float(size[1])
         count = int(packs) if packs >= 1 and packs.is_integer() else 1
-    if is_weight:
-        unit = "包" if size[2] in ("g", "克") else "支"
+    if is_measure:
+        unit = "包" if size[2] in WEIGHTS else "支" if size[2] in VOLUMES else "卷"
     return count, tracked_unit or unit
 
 

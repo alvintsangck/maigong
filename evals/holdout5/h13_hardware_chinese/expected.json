@@ -1,0 +1,16 @@
+{
+  "description": "中文五金收據：CM 同 M 係規格，唔係數量；竹籤 100支裝 x2 = 200 支；牛油紙跟已有單位計卷。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 1, "name": "牛油紙", "unit": "卷", "category": "廚房"},
+    {"id": 4, "name": "燈泡", "unit": "個", "category": "日用品"},
+    {"id": 6, "name": "電芯", "unit": "粒", "category": "日用品"}
+  ],
+  "items": [
+    {"name": "雙面膠紙", "aliases": ["雙面膠", "雙面膠帶"], "quantity": 2, "unit": "卷", "unit_aliases": ["個"], "matches": null},
+    {"name": "牛油紙", "aliases": ["烘焙紙"], "quantity": 3, "unit": "卷", "matches": "牛油紙"},
+    {"name": "拖板", "aliases": ["電線拖板", "延長線", "排插"], "quantity": 1, "unit": "個", "unit_aliases": ["條", "件"], "matches": null},
+    {"name": "竹籤", "aliases": ["竹簽"], "quantity": 200, "unit": "支", "matches": null},
+    {"name": "繃帶", "aliases": ["紗布繃帶"], "quantity": 4, "unit": "卷", "unit_aliases": ["包"], "matches": null}
+  ]
+}

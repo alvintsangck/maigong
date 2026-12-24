@@ -183,7 +183,7 @@ def clean_up(result: Extraction, existing_items: list[dict], kind: Kind) -> Extr
         i for i in result.items if not receipt_rules.is_carrier_bag(i.source_text or i.name)
     ]
     for item in result.items:
-        for rule in (receipt_rules.count_not_weight, receipt_rules.pack_quantity):
+        for rule in (receipt_rules.count_not_size, receipt_rules.pack_quantity):
             item.quantity, item.unit = rule(
                 item.source_text, item.quantity, item.unit, units.get(item.matched_item_id)
             )

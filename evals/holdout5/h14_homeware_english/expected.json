@@ -1,0 +1,16 @@
+{
+  "description": "英文家品收據：M 同 CM 都係規格；保鮮紙跟已有單位計卷；PLASTIC BAG 唔係貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 2, "name": "保鮮紙", "unit": "卷", "category": "廚房"},
+    {"id": 5, "name": "洗潔精", "unit": "支", "category": "日用品"},
+    {"id": 7, "name": "廁紙", "unit": "卷", "category": "日用品"}
+  ],
+  "items": [
+    {"name": "保鮮紙", "aliases": ["保鮮膜", "cling film"], "quantity": 2, "unit": "卷", "matches": "保鮮紙"},
+    {"name": "絲帶", "aliases": ["緞帶", "彩帶", "ribbon"], "quantity": 1, "unit": "卷", "unit_aliases": ["條", "個"], "matches": null},
+    {"name": "水喉", "aliases": ["花園水管", "水管", "膠喉", "園藝水管", "花園軟管", "軟管", "garden hose"], "quantity": 1, "unit": "條", "unit_aliases": ["卷", "個", "支"], "matches": null},
+    {"name": "蠟燭", "aliases": ["candle", "candles"], "quantity": 6, "unit": "支", "unit_aliases": ["個", "枝"], "matches": null},
+    {"name": "繩", "aliases": ["繩子", "細繩", "棉繩", "string"], "quantity": 2, "unit": "卷", "unit_aliases": ["條", "個"], "matches": null}
+  ]
+}

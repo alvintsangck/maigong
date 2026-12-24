@@ -8,8 +8,9 @@ holdout2 was added for app/receipt_rules.py, because the mistakes on holdout wer
 already known when those rules were written. holdout3 was added the same way for
 the rule that stops weights being read as quantities, and holdout4 for
 linking: most of its products are new, next to existing items of a similar kind.
+holdout5 is for lengths read as quantities.
 
-    uv run --with playwright python -m evals.make_holdout holdout4
+    uv run --with playwright python -m evals.make_holdout holdout5
 """
 
 import asyncio
@@ -202,6 +203,47 @@ SAMPLES = {
                 ("會員折扣", "", "-10.00"),
             ],
             [("合計", "171.00"), ("轉數快", "171.00")],
+        ),
+    },
+    "holdout5": {
+        "h13_hardware_chinese": receipt(
+            "明記五金",
+            "葵涌 示範街 17 號<br>2026-12-24 12:10",
+            [
+                ("雙面膠紙 2CM 10M", "x2", "25.80"),
+                ("牛油紙 5M", "x3", "44.70"),
+                ("拖板 3M", "x1", "79.00"),
+                ("竹籤 20CM 100支裝", "x2", "19.80"),
+                ("繃帶 4.5M", "x4", "39.60"),
+                ("膠袋", "x1", "1.00"),
+            ],
+            [("總數", "209.90"), ("現金", "210.00"), ("找續", "0.10")],
+        ),
+        "h14_homeware_english": receipt(
+            "HOME BASICS",
+            "DEMO MALL 212<br>24/12/2026 13:37",
+            [
+                ("CLING FILM 30M", "2", "39.80"),
+                ("RIBBON 25M", "1", "14.90"),
+                ("GARDEN HOSE 15M", "1", "128.00"),
+                ("CANDLE 20CM", "6", "59.40"),
+                ("STRING 50M", "2", "23.80"),
+                ("PLASTIC BAG", "1", "1.00"),
+            ],
+            [("TOTAL", "266.90"), ("MASTERCARD", "266.90")],
+        ),
+        "h15_craft_mixed": receipt(
+            "手作小店",
+            "太子 示範道 63 號<br>2026-12-24 15:55",
+            [
+                ("毛冷 100M", "x5", "95.00"),
+                ("魔術貼 1M", "x3", "36.00"),
+                ("魚絲 100M 2卷裝", "x2", "48.00"),
+                ("GLUE 60ML", "x2", "31.80"),
+                ("橡筋 100G", "x1", "12.90"),
+                ("購物袋徵費", "x1", "1.00"),
+            ],
+            [("合計", "224.70"), ("八達通", "224.70")],
         ),
     },
 }
