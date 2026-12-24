@@ -1,0 +1,16 @@
+{
+  "description": "中英混合收據：包裝數同購買數一樣（2杯裝 x2 = 4 杯）；保鮮袋係貨品，膠袋收費唔係；廚房紙跟已有單位計卷。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 4, "name": "廚房紙", "unit": "卷", "category": "日用品"},
+    {"id": 7, "name": "米粉", "unit": "包", "category": "糧油"},
+    {"id": 9, "name": "豉油", "unit": "支", "category": "調味"}
+  ],
+  "items": [
+    {"name": "雪糕", "aliases": ["冰淇淋", "ice cream"], "quantity": 4, "unit": "杯", "matches": null},
+    {"name": "保鮮袋", "aliases": ["食物袋"], "quantity": 100, "unit": "個", "unit_aliases": ["隻"], "matches": null},
+    {"name": "米粉", "aliases": ["rice vermicelli"], "quantity": 3, "unit": "包", "matches": "米粉"},
+    {"name": "廚房紙", "aliases": ["廚房紙巾"], "quantity": 12, "unit": "卷", "matches": "廚房紙"},
+    {"name": "餃子", "aliases": ["dumpling", "dumplings", "水餃"], "quantity": 36, "unit": "隻", "unit_aliases": ["個", "粒"], "matches": null}
+  ]
+}

@@ -1,20 +1,24 @@
-"""Render the held-out receipts in evals/holdout/ from HTML.
+"""Render the held-out receipts in evals/holdout/ and evals/holdout2/ from HTML.
 
-The labels in evals/holdout/*/expected.json were written by hand from the text
+The labels in their expected.json files were written by hand from the text
 below, before any model saw the images. Don't tune a prompt on these: once you
 have, they are ordinary cases and you need new held-out ones.
 
-    uv run --with playwright python -m evals.make_holdout
+holdout2 was added for app/receipt_rules.py, because the mistakes on holdout were
+already known when those rules were written.
+
+    uv run --with playwright python -m evals.make_holdout holdout2
 """
 
 import asyncio
+import sys
 from pathlib import Path
 
 from playwright.async_api import async_playwright
 
 from evals.make_samples import RECEIPT_CSS
 
-HOLDOUT = Path(__file__).parent / "holdout"
+EVALS = Path(__file__).parent
 
 
 def receipt(
@@ -31,7 +35,7 @@ def receipt(
     )
 
 
-SAMPLES = {
+SAMPLES = {"holdout": {
     "h01_drugstore_chinese": receipt(
         "康健藥房",
         "沙田 示範道 21 號<br>2026-12-19 13:20",
@@ -73,15 +77,37 @@ SAMPLES = {
         ],
         [("合計", "321.60"), ("轉數快", "321.60")],
     ),
-}
+}, "holdout2": {
+    "h04_wholesale_chinese": receipt(
+        "大眾批發", "荃灣 示範街 55 號<br>2026-12-22 17:48",
+        [("濕紙巾 80片 3包裝", "x2", "59.80"), ("梳打水 330ML 8罐裝", "x2", "76.00"),
+         ("豆奶 250ML 6包裝", "x4", "88.00"), ("紙杯 50隻裝", "x1", "22.90"),
+         ("&nbsp;&nbsp;第2件半價", "", "-11.00"), ("環保購物袋", "x1", "5.00")],
+        [("總數", "240.70"), ("八達通", "240.70")],
+    ),
+    "h05_convenience_english": receipt(
+        "PEAK EXPRESS", "DEMO OUTLET 31<br>23/12/2026 08:12",
+        [("TEA BAG 25PC", "2", "51.80"), ("KITCHEN SPONGE 3PK", "2", "31.80"),
+         ("RAZOR 2'S", "2", "65.80"), ("BLEACH 1.5L", "1", "19.90"),
+         ("CORN FLAKES 500G", "2", "73.80"), ("PLASTIC BAG", "1", "1.00")],
+        [("TOTAL", "244.10"), ("CASH", "300.00"), ("CHANGE", "55.90")],
+    ),
+    "h06_frozen_mixed": receipt(
+        "鮮凍小廚", "元朗 示範徑 9 號<br>2026-12-23 20:30",
+        [("雪糕 2杯裝", "x2", "49.80"), ("保鮮袋 100個裝", "x1", "18.90"),
+         ("米粉 400G", "x3", "35.70"), ("廚房紙 4卷裝", "x3", "83.70"),
+         ("DUMPLING 12PCS", "x3", "95.70"), ("膠袋收費", "x2", "2.00")],
+        [("合計", "285.80"), ("信用卡", "285.80")],
+    ),
+}}
 
 
-async def main() -> None:
+async def main(folder: str) -> None:
     async with async_playwright() as p:
         browser = await p.chromium.launch(channel="chrome", headless=True)
         page = await browser.new_page(device_scale_factor=2)
-        for name, html in SAMPLES.items():
-            out = HOLDOUT / name
+        for name, html in SAMPLES[folder].items():
+            out = EVALS / folder / name
             out.mkdir(parents=True, exist_ok=True)
             await page.set_content(f'<meta charset="utf-8">{html}')
             await page.locator(".r").screenshot(path=str(out / "image.png"))
@@ -90,4 +116,4 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else "holdout"))

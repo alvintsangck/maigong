@@ -17,6 +17,8 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field, ValidationError
 
+from app import receipt_rules
+
 DEFAULT_PROVIDER = "ollama"
 DEFAULT_OLLAMA_MODEL = "qwen3-vl:8b-instruct"
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"
@@ -171,6 +173,20 @@ def keep_known_ids(result: Extraction, existing_items: list[dict]) -> Extraction
     return result
 
 
+def clean_up(result: Extraction, existing_items: list[dict], kind: Kind) -> Extraction:
+    """Everything done to a model's answer before the app or the eval sees it."""
+    keep_known_ids(result, existing_items)
+    if kind != "receipt":
+        return result
+    units = {i["id"]: i.get("unit") for i in existing_items}
+    result.items = [i for i in result.items if not receipt_rules.is_carrier_bag(i.source_text or i.name)]
+    for item in result.items:
+        item.quantity, item.unit = receipt_rules.pack_quantity(
+            item.source_text, item.quantity, item.unit, units.get(item.matched_item_id)
+        )
+    return result
+
+
 class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
@@ -272,7 +288,7 @@ class OllamaProvider:
             result = Extraction.model_validate_json(res["message"]["content"])
         except (KeyError, ValidationError) as e:
             raise ExtractionError("The model's answer did not match the expected format") from e
-        return keep_known_ids(result, existing_items)
+        return clean_up(result, existing_items, kind)
 
 
 class ClaudeProvider:
@@ -347,7 +363,7 @@ class ClaudeProvider:
             raise ExtractionError("The answer was cut off (too many items?)")
         if response.parsed_output is None:
             raise ExtractionError("Claude's answer did not match the expected format")
-        return keep_known_ids(response.parsed_output, existing_items)
+        return clean_up(response.parsed_output, existing_items, kind)
 
 
 PROVIDERS = {"ollama": OllamaProvider, "claude": ClaudeProvider}

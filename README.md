@@ -74,23 +74,21 @@ The `maigong-data` volume holds the database. `OLLAMA_HOST` lets the container r
 
 ## Eval results
 
-The app uses prompt v3. This test used local `qwen3-vl:8b-instruct` on 2026-12-21, with 3 receipts (14 products) that were not looked at while writing the prompt:
+The model copies receipt lines well but multiplies pack sizes badly, so code does the multiplication and drops carrier bags. This test used local `qwen3-vl:8b-instruct` on 2026-12-24, with 3 receipts (14 products) whose answers were fixed before any model saw them:
 
-| Metric | Prompt v2 | Prompt v3 |
+| Metric | Prompt v3 alone | Prompt v3 with rules in code |
 | --- | --- | --- |
-| Quantity correct | 50% (7/14) | 71% (10/14) |
-| Unit correct | 86% (12/14) | 79% (11/14) |
+| Quantity correct | 62% (8/13) | 85% (11/13) |
+| Unit correct | 85% (11/13) | 85% (11/13) |
 
-F1, precision and recall were 100% for both.
+F1, precision and recall were 93% for both. Quantity and unit only cover the 13 products that were matched.
 
-- **v3 is a trade-off, not an improvement across the board.** Units got slightly worse. It is the default because a wrong quantity matters more than a wrong unit word.
-- **Treat the numbers as a rough guide.** One product is worth about 7 points, and every image is synthetic and clean, so real receipts may do worse.
+**Treat the numbers as a rough guide.** One product is worth about 7 points, and every image is synthetic and clean, so real receipts may do worse.
 
-See the [v2 and v3 results](evals/RESULTS-v3.md) for each mistake, the [earlier v1 and v2 report](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md), and the [eval guide](evals/README.md) for the design and how to add your own receipts.
+See the [results for the rules](evals/RESULTS-receipt-rules.md) for each mistake, the earlier [v2 and v3 prompt comparison](evals/RESULTS-v3.md) and [v1 and v2 report](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md), and the [eval guide](evals/README.md) for the design and how to add your own receipts.
 
 ## Known limitations
 
 - **One shared password.** There are no separate accounts, so you cannot see who changed what. Removing one device means changing the password, which logs everyone out.
 - **Not tested on real receipts.**
-- **Plastic bags can be listed as products,** even though the prompt says to skip them.
-- **Pack sizes can be miscounted.** For 2 four-packs of canned tuna, the expected answer is 8 cans, but v3 answered 2.
+- **Weights can be mistaken for quantities.** For 2 boxes of 500 g corn flakes, the expected answer is 2 boxes, but the app answered 1000 g.

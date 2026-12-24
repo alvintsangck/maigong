@@ -1,0 +1,16 @@
+{
+  "description": "英文便利店收據：茶包跟已有單位計盒；3PK x2 = 6 件、2'S x2 = 4 把；PLASTIC BAG 唔係貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 1, "name": "茶包", "unit": "盒", "category": "飲品"},
+    {"id": 5, "name": "漂白水", "unit": "支", "category": "日用品"},
+    {"id": 6, "name": "雞蛋", "unit": "隻", "category": "雪櫃"}
+  ],
+  "items": [
+    {"name": "茶包", "aliases": ["tea bag", "tea bags"], "quantity": 2, "unit": "盒", "matches": "茶包"},
+    {"name": "洗碗海綿", "aliases": ["kitchen sponge", "sponge", "海綿", "廚房海綿", "百潔布"], "quantity": 6, "unit": "個", "unit_aliases": ["件", "塊"], "matches": null},
+    {"name": "剃鬚刀", "aliases": ["razor", "razors", "剃刀", "鬚刨", "刮鬍刀"], "quantity": 4, "unit": "把", "unit_aliases": ["個", "支", "件"], "matches": null},
+    {"name": "漂白水", "aliases": ["bleach"], "quantity": 1, "unit": "支", "matches": "漂白水"},
+    {"name": "粟米片", "aliases": ["corn flakes", "玉米片", "早餐粟米片"], "quantity": 2, "unit": "盒", "unit_aliases": ["包"], "matches": null}
+  ]
+}
