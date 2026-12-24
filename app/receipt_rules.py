@@ -28,8 +28,15 @@ PACK_EN = re.compile(r"(\d+)\s*(pcs?|pks?|packs?|ct|'s)(?![a-z])")
 
 COUNT = re.compile(r"(?<![a-z0-9])[x×*]\s*(\d+)(?![\d.])|(?<![\d.])(\d+)\s*[x×*](?![a-z0-9])")
 PRICE = re.compile(r"-?\$?\s*\d+\.\d{1,2}(?!\d)")
+WEIGHTS = {"kg", "g", "公斤", "克", "斤", "磅", "lb"}
+VOLUMES = {"l", "ml", "公升", "毫升"}
+LENGTHS = {"m", "cm", "公尺", "米", "厘米", "呎", "尺", "碼", "ft"}
+MEASURES = WEIGHTS | VOLUMES | LENGTHS
+# 米 is left out because it is also rice
+SIZE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(kg|g|ml|l|cm|m|ft|公斤|克|公升|毫升|公尺|厘米|呎|尺|碼)(?![a-z])"
+)
 CONTAINERS = set("包盒箱袋排板")
-MEASURES = {"kg", "g", "l", "ml", "公斤", "克", "公升", "毫升", "斤", "磅", "lb"}
 
 
 class Pack(NamedTuple):
@@ -69,12 +76,8 @@ def find_pack(line: str) -> Pack | None:
     return Pack(int(m[1]), None, m[2].startswith("pc"))
 
 
-def find_count(line: str, quantity: float) -> int | None:
-    """Number of packs bought, if the copied line shows it."""
-    text = _plain(line)
-    m = _pack_match(text)
-    if m is None:
-        return None
+def find_count(text: str, m: re.Match, quantity: float) -> int | None:
+    """Number bought, if the line shows it. m is the pack or weight printed on the line."""
     rest = text[: m.start()] + " " + text[m.end() :]
     if count := COUNT.search(rest):
         return int(count[1] or count[2])
@@ -83,9 +86,38 @@ def find_count(line: str, quantity: float) -> int | None:
         return None
     n = int(bare[1])
     # Without a price after it, a lone number may itself be the price.
-    if PRICE.search(bare[2] or "") or quantity in (n, n * int(m[1])):
+    if PRICE.search(bare[2] or "") or quantity in (n, n * float(m[1])):
         return n
     return None
+
+
+def count_not_size(
+    line: str, quantity: float, unit: str, tracked_unit: str | None
+) -> tuple[float, str]:
+    """Turn "500G x2 = 1000 g" back into 2 packs. Weight, volume and length are only sizes.
+
+    Items tracked by such a unit stay that way, and so do new products sold by the
+    kilogram, because the household keeps rice and flour in kg.
+    """
+    text = _plain(line)
+    sizes = list(SIZE.finditer(text))
+    if not sizes or _plain(tracked_unit or "") in MEASURES:
+        return quantity, unit
+    size = sizes[-1]
+    if tracked_unit is None and size[2] in ("kg", "公斤"):
+        return quantity, unit
+
+    is_measure = _plain(unit) in MEASURES
+    count = find_count(text, size, quantity)
+    totals = [(count or 0) * float(s[1]) for s in sizes]  # "30CM 10M" prints two
+    if not is_measure and (count is None or quantity not in totals):
+        return quantity, unit
+    if count is None:
+        packs = quantity / float(size[1])
+        count = int(packs) if packs >= 1 and packs.is_integer() else 1
+    if is_measure:
+        unit = "包" if size[2] in WEIGHTS else "支" if size[2] in VOLUMES else "卷"
+    return count, tracked_unit or unit
 
 
 def pack_quantity(
@@ -98,7 +130,8 @@ def pack_quantity(
     pack = find_pack(line)
     if pack is None or _plain(tracked_unit or unit) in MEASURES:
         return quantity, unit
-    count = find_count(line, quantity)
+    text = _plain(line)
+    count = find_count(text, _pack_match(text), quantity)
 
     # Tissues tracked by the box: "100片裝 x2" is 2 boxes, not 200.
     if tracked_unit in CONTAINERS and (pack.loose or pack.unit not in (None, tracked_unit)):

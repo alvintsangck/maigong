@@ -1,0 +1,17 @@
+{
+  "description": "英文熟食店收據：芝士同牛油、蜜糖同果醬係同類但唔係同一樣；只有香腸係已有貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 2, "name": "芝士", "unit": "包", "category": "雪櫃"},
+    {"id": 3, "name": "蜜糖", "unit": "樽", "category": "早餐"},
+    {"id": 7, "name": "香腸", "unit": "條", "category": "雪櫃"},
+    {"id": 9, "name": "粟米粒", "unit": "包", "category": "急凍"}
+  ],
+  "items": [
+    {"name": "牛油", "aliases": ["黃油", "奶油", "butter"], "quantity": 2, "unit": "件", "unit_aliases": ["包", "塊", "盒", "條", "磚"], "matches": null},
+    {"name": "果醬", "aliases": ["草莓醬", "士多啤梨果醬", "草莓果醬", "士多啤梨醬", "strawberry jam", "jam"], "quantity": 1, "unit": "樽", "unit_aliases": ["支", "瓶", "罐", "包"], "matches": null},
+    {"name": "香腸", "aliases": ["腸仔", "sausage", "sausages"], "quantity": 16, "unit": "條", "matches": "香腸"},
+    {"name": "黑胡椒", "aliases": ["黑椒", "黑胡椒粉", "胡椒", "胡椒粉", "black pepper"], "quantity": 1, "unit": "樽", "unit_aliases": ["支", "瓶", "罐", "包", "盒"], "matches": null},
+    {"name": "青豆", "aliases": ["急凍青豆", "冷凍青豆", "豌豆", "冷凍豌豆", "frozen peas", "peas"], "quantity": 1, "unit": "kg", "unit_aliases": ["包"], "matches": null}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "description": "中英混合家居收據：保鮮紙同錫紙、牙刷同牙線係同類但唔係同一樣；洗手液係已有貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 1, "name": "保鮮紙", "unit": "卷", "category": "廚房"},
+    {"id": 4, "name": "牙刷", "unit": "支", "category": "浴室"},
+    {"id": 5, "name": "洗手液", "unit": "支", "category": "浴室"},
+    {"id": 8, "name": "殺蟲水", "unit": "支", "category": "日用品"}
+  ],
+  "items": [
+    {"name": "錫紙", "aliases": ["鋁箔紙", "鋁紙"], "quantity": 1, "unit": "卷", "unit_aliases": ["盒"], "matches": null},
+    {"name": "蚊香", "aliases": [], "quantity": 20, "unit": "片", "unit_aliases": ["個"], "matches": null},
+    {"name": "牙線", "aliases": ["dental floss"], "quantity": 3, "unit": "盒", "unit_aliases": ["個", "卷"], "matches": null},
+    {"name": "洗手液", "aliases": ["hand soap", "洗手皂液", "皂液"], "quantity": 2, "unit": "支", "matches": "洗手液"},
+    {"name": "衣架", "aliases": ["衫架"], "quantity": 10, "unit": "個", "unit_aliases": ["隻"], "matches": null}
+  ]
+}

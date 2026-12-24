@@ -79,6 +79,7 @@ class ScanProposal(SQLModel):
     mode: str  # "add" (receipt: bought this many) or "set" (shelf: now have this many)
     item_id: int | None  # existing item it matches, or None to create a new item
     item_name: str | None
+    name_differs: bool = False  # the link may be wrong, so the app asks the user to check it
     current_quantity: float | None
     resulting_quantity: float
 

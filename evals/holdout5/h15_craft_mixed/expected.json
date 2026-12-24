@@ -1,0 +1,16 @@
+{
+  "description": "中英混合手作收據：長度係規格；魚絲 2卷裝 x2 = 4 卷；膠水同橡筋嘅容量重量都係規格。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 3, "name": "膠水", "unit": "支", "category": "文具"},
+    {"id": 8, "name": "鉸剪", "unit": "把", "category": "文具"},
+    {"id": 9, "name": "米", "unit": "kg", "category": "糧油"}
+  ],
+  "items": [
+    {"name": "毛冷", "aliases": ["毛線", "冷線"], "quantity": 5, "unit": "卷", "unit_aliases": ["個", "團"], "matches": null},
+    {"name": "魔術貼", "aliases": ["魔鬼氈"], "quantity": 3, "unit": "卷", "unit_aliases": ["條", "個"], "matches": null},
+    {"name": "魚絲", "aliases": ["釣魚線", "魚線"], "quantity": 4, "unit": "卷", "matches": null},
+    {"name": "膠水", "aliases": ["glue"], "quantity": 2, "unit": "支", "matches": "膠水"},
+    {"name": "橡筋", "aliases": ["橡皮筋", "橡根"], "quantity": 1, "unit": "包", "matches": null}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "description": "中文雜貨收據：清單第一件係同類但唔同嘅乾貨同調味；只有麻油係已有貨品，其餘四樣都係新貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 1, "name": "木耳", "unit": "包", "category": "乾貨"},
+    {"id": 2, "name": "胡椒粉", "unit": "樽", "category": "調味"},
+    {"id": 5, "name": "麻油", "unit": "支", "category": "調味"},
+    {"id": 6, "name": "綠豆", "unit": "包", "category": "乾貨"}
+  ],
+  "items": [
+    {"name": "腐竹", "aliases": ["枝竹"], "quantity": 2, "unit": "包", "matches": null},
+    {"name": "紅豆", "aliases": ["赤小豆"], "quantity": 1, "unit": "包", "matches": null},
+    {"name": "麻油", "aliases": ["芝麻油", "香油"], "quantity": 1, "unit": "支", "matches": "麻油"},
+    {"name": "八角", "aliases": ["八角茴香"], "quantity": 1, "unit": "包", "matches": null},
+    {"name": "海鹽", "aliases": ["鹽", "食鹽"], "quantity": 2, "unit": "包", "matches": null}
+  ]
+}

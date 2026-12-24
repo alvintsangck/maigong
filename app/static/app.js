@@ -365,7 +365,13 @@ function renderProposals() {
     src.className = "src";
     src.textContent = `相入面：${p.source_text}`;
 
+    const warn = document.createElement("div");
+    warn.className = "warn";
+    warn.setAttribute("role", "status");
+    warn.textContent = `⚠️「${p.name}」同「${p.item_name}」個名唔似，睇清楚係咪同一樣嘢。`;
+
     const refresh = () => {
+      warn.hidden = !p.name_differs || target.value !== String(p.item_id);
       const it = items.find((i) => String(i.id) === target.value);
       const q = Number(qty.value || 0);
       unit.textContent = it ? it.unit : p.unit;
@@ -379,7 +385,7 @@ function renderProposals() {
     [check, qty, target].forEach((el) => el.addEventListener("input", refresh));
     refresh();
 
-    li.append(check, line, edit, result, src);
+    li.append(check, line, warn, edit, result, src);
     li._read = () => {
       if (!check.checked) return null;
       const it = items.find((i) => String(i.id) === target.value);

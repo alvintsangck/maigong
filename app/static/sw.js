@@ -1,6 +1,6 @@
 // 米缸 service worker: cache the app shell so it opens offline; API calls always go to the network.
 // Never add an API path to SHELL: it would keep stock data after logout.
-const CACHE = "maigong-shell-v4";
+const CACHE = "maigong-shell-v5";
 const SHELL = [
   "/",
   "/style.css",

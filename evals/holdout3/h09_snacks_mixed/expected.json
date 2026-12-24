@@ -1,0 +1,16 @@
+{
+  "description": "中英混合零食收據：薯片、朱古力嘅重量係規格；洗衣液跟已有單位計支；果仁 10包裝 x2 = 20 包。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 3, "name": "洗衣液", "unit": "支", "category": "日用品"},
+    {"id": 8, "name": "薯片", "unit": "包", "category": "零食"},
+    {"id": 9, "name": "豉油", "unit": "支", "category": "調味"}
+  ],
+  "items": [
+    {"name": "薯片", "aliases": ["chips"], "quantity": 3, "unit": "包", "matches": "薯片"},
+    {"name": "朱古力", "aliases": ["巧克力", "chocolate"], "quantity": 5, "unit": "包", "unit_aliases": ["排", "塊", "件", "條", "盒"], "matches": null},
+    {"name": "蜂蜜", "aliases": ["蜜糖", "honey"], "quantity": 1, "unit": "支", "unit_aliases": ["樽", "瓶", "罐", "包"], "matches": null},
+    {"name": "洗衣液", "aliases": ["洗衣精"], "quantity": 2, "unit": "支", "matches": "洗衣液"},
+    {"name": "果仁", "aliases": ["堅果", "混合果仁"], "quantity": 20, "unit": "包", "matches": null}
+  ]
+}

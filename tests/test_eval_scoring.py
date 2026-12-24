@@ -117,7 +117,9 @@ def test_runner_end_to_end_with_fake_extractor(tmp_path):
     assert run_eval.main(["--rescore", str(run_dir / "predictions.json"), "--out", str(out)]) == 0
 
 
-@pytest.mark.parametrize("folder", ["cases", "holdout", "holdout2"])
+@pytest.mark.parametrize(
+    "folder", ["cases", "holdout", "holdout2", "holdout3", "holdout4", "holdout5"]
+)
 def test_sample_cases_are_well_formed(folder):
     cases = run_eval.load_cases(run_eval.EVALS_DIR / folder)
     assert len(cases) >= 3
@@ -129,7 +131,9 @@ def test_sample_cases_are_well_formed(folder):
             assert item.get("matches") in names | {None}, (case.name, item)
 
 
-@pytest.mark.parametrize("folder", ["cases", "holdout", "holdout2"])
+@pytest.mark.parametrize(
+    "folder", ["cases", "holdout", "holdout2", "holdout3", "holdout4", "holdout5"]
+)
 def test_v3_prompt_does_not_name_products_from_the_eval(folder):
     """v2's examples repeat lines from evals/cases; v3 must not leak answers."""
     prompt = extract.PROMPTS["v3"].casefold()
