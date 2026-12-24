@@ -40,7 +40,12 @@ from app import extract
 from evals.scoring import CaseScore, Summary, score_case, summarise
 
 EVALS_DIR = Path(__file__).parent
-MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+MEDIA_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
 
 # USD per million tokens (input, output), for a rough cost column only.
 # Check current prices at https://platform.claude.com/docs/en/about-claude/pricing
@@ -64,7 +69,9 @@ def load_cases(cases_dir: Path, only: str | None = None) -> list[Case]:
     for folder in sorted(p for p in cases_dir.iterdir() if p.is_dir()):
         if only and only not in folder.name:
             continue
-        images = [p for p in folder.iterdir() if p.stem == "image" and p.suffix.lower() in MEDIA_TYPES]
+        images = [
+            p for p in folder.iterdir() if p.stem == "image" and p.suffix.lower() in MEDIA_TYPES
+        ]
         expected_path = folder / "expected.json"
         if len(images) != 1 or not expected_path.exists():
             print(f"skip {folder.name}: needs exactly one image.(png|jpg|webp) and expected.json")
@@ -93,9 +100,15 @@ def parse_config(text: str) -> Config:
     model = parts[0] if len(parts) > 0 and parts[0] else default_model()
     prompt = parts[1] if len(parts) > 1 and parts[1] else extract.DEFAULT_PROMPT
     provider = extract.guess_provider(model)
-    effort = (parts[2] if len(parts) > 2 and parts[2] else extract.DEFAULT_EFFORT) if provider == "claude" else None
+    effort = (
+        (parts[2] if len(parts) > 2 and parts[2] else extract.DEFAULT_EFFORT)
+        if provider == "claude"
+        else None
+    )
     if prompt not in extract.PROMPTS:
-        raise SystemExit(f"Unknown prompt {prompt!r} in --config {text!r}; have {sorted(extract.PROMPTS)}")
+        raise SystemExit(
+            f"Unknown prompt {prompt!r} in --config {text!r}; have {sorted(extract.PROMPTS)}"
+        )
     return Config(label.strip() or model, provider, model, prompt, effort)
 
 
@@ -141,7 +154,15 @@ def fake_extract(case: Case, config: Config, usage: dict) -> list[dict]:
         items.pop()
     if items:
         items[0]["quantity"] += 1
-    items.append({"name": "膠袋", "quantity": 1, "unit": "個", "matched_item_id": None, "source_text": "(dry run)"})
+    items.append(
+        {
+            "name": "膠袋",
+            "quantity": 1,
+            "unit": "個",
+            "matched_item_id": None,
+            "source_text": "(dry run)",
+        }
+    )
     return items
 
 
@@ -149,8 +170,10 @@ def run(cases: list[Case], configs: list[Config], extractor) -> dict:
     """Returns {label: {"config": ..., "cases": {case: {...prediction...}}}}."""
     runs: dict = {}
     for config in configs:
-        print(f"\n== {config.label}: {config.provider} model={config.model} prompt={config.prompt}"
-              + (f" effort={config.effort}" if config.effort else ""))
+        print(
+            f"\n== {config.label}: {config.provider} model={config.model} prompt={config.prompt}"
+            + (f" effort={config.effort}" if config.effort else "")
+        )
         per_case = {}
         for case in cases:
             usage = {"input_tokens": 0, "output_tokens": 0}
@@ -160,8 +183,16 @@ def run(cases: list[Case], configs: list[Config], extractor) -> dict:
             except Exception as e:  # one bad case must not stop the whole run
                 items, error = [], f"{type(e).__name__}: {e}"
             seconds = time.perf_counter() - started
-            per_case[case.name] = {"items": items, "error": error, "seconds": round(seconds, 2), "usage": usage}
-            print(f"  {case.name}: {len(items)} items in {seconds:.1f}s" + (f"  ERROR {error}" if error else ""))
+            per_case[case.name] = {
+                "items": items,
+                "error": error,
+                "seconds": round(seconds, 2),
+                "usage": usage,
+            }
+            print(
+                f"  {case.name}: {len(items)} items in {seconds:.1f}s"
+                + (f"  ERROR {error}" if error else "")
+            )
         runs[config.label] = {"config": config.__dict__, "cases": per_case}
     return runs
 
@@ -206,12 +237,19 @@ def cost(run_data: dict) -> tuple[str, str]:
     return "–", f"{secs / n:.1f}s"
 
 
-def render_report(runs: dict, scored: dict[str, list[CaseScore]], cases: list[Case], title: str) -> str:
+def render_report(
+    runs: dict, scored: dict[str, list[CaseScore]], cases: list[Case], title: str
+) -> str:
     labels = list(scored)
     summaries: dict[str, Summary] = {label: summarise(scored[label]) for label in labels}
     lines = [f"# {title}", "", f"{len(cases)} cases · {datetime.now():%Y-%m-%d %H:%M}", ""]
 
-    lines += ["## Summary", "", "| metric | " + " | ".join(labels) + " |", "|---" * (len(labels) + 1) + "|"]
+    lines += [
+        "## Summary",
+        "",
+        "| metric | " + " | ".join(labels) + " |",
+        "|---" * (len(labels) + 1) + "|",
+    ]
     rows = [
         ("provider / model / prompt", lambda label: describe(runs[label]["config"])),
         ("**F1** (name match)", lambda label: pct(summaries[label].f1)),
@@ -235,8 +273,12 @@ def render_report(runs: dict, scored: dict[str, list[CaseScore]], cases: list[Ca
         "",
     ]
 
-    lines += ["## Per case (F1 · quantity correct)", "", "| case | " + " | ".join(labels) + " |",
-              "|---" * (len(labels) + 1) + "|"]
+    lines += [
+        "## Per case (F1 · quantity correct)",
+        "",
+        "| case | " + " | ".join(labels) + " |",
+        "|---" * (len(labels) + 1) + "|",
+    ]
     for case in cases:
         cells = []
         for label in labels:
@@ -257,15 +299,21 @@ def render_report(runs: dict, scored: dict[str, list[CaseScore]], cases: list[Ca
             if s.error:
                 notes.append(f"error: {s.error}")
             notes += [f"missed **{e['name']}** ({e['quantity']} {e['unit']})" for e in s.missed]
-            notes += [f"invented **{p['name']}** ({p['quantity']} {p.get('unit')}) from “{p.get('source_text', '')}”"
-                      for p in s.invented]
+            notes += [
+                f"invented **{p['name']}** ({p['quantity']} {p.get('unit')}) from “{p.get('source_text', '')}”"
+                for p in s.invented
+            ]
             for p in s.pairs:
                 if not p.quantity_ok or not p.unit_ok:
-                    notes.append(f"**{p.expected['name']}**: got {p.predicted['quantity']} {p.predicted.get('unit')}, "
-                                 f"expected {p.expected['quantity']} {p.expected['unit']}")
+                    notes.append(
+                        f"**{p.expected['name']}**: got {p.predicted['quantity']} {p.predicted.get('unit')}, "
+                        f"expected {p.expected['quantity']} {p.expected['unit']}"
+                    )
                 if not p.match_ok:
-                    notes.append(f"**{p.expected['name']}**: linked to item id {p.predicted.get('matched_item_id')}, "
-                                 f"expected {p.expected.get('matches')!r}")
+                    notes.append(
+                        f"**{p.expected['name']}**: linked to item id {p.predicted.get('matched_item_id')}, "
+                        f"expected {p.expected.get('matches')!r}"
+                    )
             if notes:
                 problems = True
                 lines.append(f"- `{s.case}`")
@@ -277,8 +325,15 @@ def render_report(runs: dict, scored: dict[str, list[CaseScore]], cases: list[Ca
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", action="append", default=[], help="label=model[,prompt[,effort]]; repeat to compare")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--config",
+        action="append",
+        default=[],
+        help="label=model[,prompt[,effort]]; repeat to compare",
+    )
     ap.add_argument("--cases", type=Path, default=EVALS_DIR / "cases")
     ap.add_argument("--only", help="only run cases whose folder name contains this")
     ap.add_argument("--out", type=Path, default=EVALS_DIR / "results")
@@ -307,8 +362,10 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     print(f"skip {config.label} ({config.provider} {config.model}): {why}")
             if not ready:
-                print("No provider is ready, so nothing was run.\n"
-                      "  Try:  uv run python -m evals.run_eval --dry-run")
+                print(
+                    "No provider is ready, so nothing was run.\n"
+                    "  Try:  uv run python -m evals.run_eval --dry-run"
+                )
                 return 2
             configs, extractor, title = ready, live_extract, "Receipt eval"
         runs = run(cases, configs, extractor)
@@ -319,7 +376,9 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = args.out / datetime.now().strftime("%Y%m%d-%H%M%S")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "report.md").write_text(report, encoding="utf-8")
-    (out_dir / "predictions.json").write_text(json.dumps(runs, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "predictions.json").write_text(
+        json.dumps(runs, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
     print("\n" + report.split("## Details")[0].rstrip())
     print(f"\nFull report: {out_dir / 'report.md'}")
     return 0

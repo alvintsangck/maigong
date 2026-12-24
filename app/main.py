@@ -185,9 +185,7 @@ async def scan_photo(
     items = session.exec(select(Item)).all()
     existing = [i.model_dump(include={"id", "name", "unit", "category"}) for i in items]
     try:
-        result = await run_in_threadpool(
-            extractor, image, file.content_type, existing, kind=kind
-        )
+        result = await run_in_threadpool(extractor, image, file.content_type, existing, kind=kind)
     except extract.ExtractionError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 

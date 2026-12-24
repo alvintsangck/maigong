@@ -112,12 +112,15 @@ def test_cookie_attributes(anon):
     assert not any(p.startswith("domain") for p in parts)
 
 
-@pytest.mark.parametrize("headers", [
-    {"Sec-Fetch-Site": "cross-site"},
-    {"Sec-Fetch-Site": "same-site"},
-    {"Origin": "https://evil.example"},
-    {"Origin": "null"},
-])
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Sec-Fetch-Site": "cross-site"},
+        {"Sec-Fetch-Site": "same-site"},
+        {"Origin": "https://evil.example"},
+        {"Origin": "null"},
+    ],
+)
 def test_writes_from_other_sites_are_refused(client, headers):
     assert client.post("/items", json={"name": "米"}, headers=headers).status_code == 403
     assert client.post("/auth/logout", headers=headers).status_code == 403
@@ -125,10 +128,13 @@ def test_writes_from_other_sites_are_refused(client, headers):
     assert client.get("/items").json() == []
 
 
-@pytest.mark.parametrize("headers", [
-    {"Sec-Fetch-Site": "same-origin", "Origin": "https://testserver"},
-    {"Origin": "https://testserver"},
-])
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Sec-Fetch-Site": "same-origin", "Origin": "https://testserver"},
+        {"Origin": "https://testserver"},
+    ],
+)
 def test_writes_from_our_own_page_work(client, headers):
     assert client.post("/items", json={"name": "米"}, headers=headers).status_code == 201
 
@@ -162,14 +168,17 @@ def test_limiter_window_and_overall_cap():
     assert limiter.attempt("a", right) == (True, 0)
 
 
-@pytest.mark.parametrize("env", [
-    {},
-    {"MAIGONG_PASSWORD": PASSWORD},
-    {"MAIGONG_PASSWORD": "short", "MAIGONG_SECRET": SECRET},
-    {"MAIGONG_PASSWORD": PASSWORD, "MAIGONG_SECRET": "weak-secret"},
-    {"MAIGONG_PASSWORD": PASSWORD, "MAIGONG_SECRET": SECRET, "MAIGONG_COOKIE_SECURE": "maybe"},
-    {"MAIGONG_PASSWORD": PASSWORD, "MAIGONG_SECRET": SECRET, "MAIGONG_SESSION_DAYS": "0"},
-])
+@pytest.mark.parametrize(
+    "env",
+    [
+        {},
+        {"MAIGONG_PASSWORD": PASSWORD},
+        {"MAIGONG_PASSWORD": "short", "MAIGONG_SECRET": SECRET},
+        {"MAIGONG_PASSWORD": PASSWORD, "MAIGONG_SECRET": "weak-secret"},
+        {"MAIGONG_PASSWORD": PASSWORD, "MAIGONG_SECRET": SECRET, "MAIGONG_COOKIE_SECURE": "maybe"},
+        {"MAIGONG_PASSWORD": PASSWORD, "MAIGONG_SECRET": SECRET, "MAIGONG_SESSION_DAYS": "0"},
+    ],
+)
 def test_refuses_bad_settings_without_showing_them(env):
     with pytest.raises(ConfigError) as e:
         AuthSettings.from_env(env)
@@ -179,8 +188,9 @@ def test_refuses_bad_settings_without_showing_them(env):
 
 
 def test_plain_http_cookie_is_opt_in():
-    s = AuthSettings.from_env({"MAIGONG_PASSWORD": PASSWORD, "MAIGONG_SECRET": SECRET,
-                               "MAIGONG_COOKIE_SECURE": "false"})
+    s = AuthSettings.from_env(
+        {"MAIGONG_PASSWORD": PASSWORD, "MAIGONG_SECRET": SECRET, "MAIGONG_COOKIE_SECURE": "false"}
+    )
     assert not s.cookie_secure and s.cookie_name == "maigong_session"
     assert PASSWORD not in repr(s) and SECRET not in repr(s)
 

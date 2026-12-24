@@ -45,9 +45,13 @@ class AuthSettings:
         password = env.get("MAIGONG_PASSWORD", "")
         secret = env.get("MAIGONG_SECRET", "")
         if len(password) < MIN_PASSWORD_LENGTH:
-            raise ConfigError(f"請設定 MAIGONG_PASSWORD（最少 {MIN_PASSWORD_LENGTH} 個字），睇 README「Login」")
+            raise ConfigError(
+                f"請設定 MAIGONG_PASSWORD（最少 {MIN_PASSWORD_LENGTH} 個字），睇 README「Login」"
+            )
         if len(secret) < MIN_SECRET_LENGTH:
-            raise ConfigError(f"請設定 MAIGONG_SECRET（最少 {MIN_SECRET_LENGTH} 個字），睇 README「Login」")
+            raise ConfigError(
+                f"請設定 MAIGONG_SECRET（最少 {MIN_SECRET_LENGTH} 個字），睇 README「Login」"
+            )
         secure = env.get("MAIGONG_COOKIE_SECURE", "true").strip().lower()
         if secure not in ("true", "false"):
             raise ConfigError("MAIGONG_COOKIE_SECURE 只可以係 true 或者 false")

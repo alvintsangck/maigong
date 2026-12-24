@@ -24,9 +24,18 @@ _SIZE = re.compile(r"\d+(\.\d+)?\s*(kg|g|ml|l|pcs?|pk|卷裝|隻裝|包裝|裝)"
 _NOT_WORD = re.compile(r"[\W_]+", re.UNICODE)
 
 _UNIT_SYNONYMS = {
-    "公斤": "kg", "千克": "kg", "kgs": "kg", "kilo": "kg",
-    "枝": "支", "樽": "瓶", "l": "公升", "litre": "公升", "liter": "公升",
-    "pc": "個", "pcs": "個", "piece": "個",
+    "公斤": "kg",
+    "千克": "kg",
+    "kgs": "kg",
+    "kilo": "kg",
+    "枝": "支",
+    "樽": "瓶",
+    "l": "公升",
+    "litre": "公升",
+    "liter": "公升",
+    "pc": "個",
+    "pcs": "個",
+    "piece": "個",
 }
 
 QTY_TOLERANCE = 0.01

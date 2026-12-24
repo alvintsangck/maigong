@@ -215,18 +215,29 @@ class OllamaProvider:
     def available(self) -> tuple[bool, str]:
         try:
             tags = self._request("/api/tags")
-        except (urllib.error.URLError, OSError):
+        except urllib.error.URLError, OSError:
             return False, (
                 f"連唔到本地 Ollama（{self.host}）。未裝就 brew install ollama，"
                 "然後 ollama serve（或者開 Ollama app）。"
             )
         names = {m.get("name") for m in tags.get("models", [])}
         if self.model not in names and f"{self.model}:latest" not in names:
-            return False, f"Ollama 未有 {self.model} 呢個 model，跑 ollama pull {self.model} 下載先。"
+            return (
+                False,
+                f"Ollama 未有 {self.model} 呢個 model，跑 ollama pull {self.model} 下載先。",
+            )
         return True, ""
 
-    def extract(self, image, media_type, existing_items, *, kind="receipt",
-                prompt_version=DEFAULT_PROMPT, on_usage=None) -> Extraction:
+    def extract(
+        self,
+        image,
+        media_type,
+        existing_items,
+        *,
+        kind="receipt",
+        prompt_version=DEFAULT_PROMPT,
+        on_usage=None,
+    ) -> Extraction:
         check_image(image, media_type)
         payload = {
             "model": self.model,
@@ -249,8 +260,12 @@ class OllamaProvider:
             raise ExtractionError(f"Could not reach Ollama at {self.host}: {e}") from e
 
         if on_usage is not None:
-            on_usage(Usage(input_tokens=res.get("prompt_eval_count", 0),
-                           output_tokens=res.get("eval_count", 0)))
+            on_usage(
+                Usage(
+                    input_tokens=res.get("prompt_eval_count", 0),
+                    output_tokens=res.get("eval_count", 0),
+                )
+            )
         if res.get("done_reason") == "length":
             raise ExtractionError("The answer was cut off (too many items?)")
         try:
@@ -276,8 +291,16 @@ class ClaudeProvider:
             "想用 Claude 就喺 platform.claude.com 開 key，export ANTHROPIC_API_KEY=... 再起過。"
         )
 
-    def extract(self, image, media_type, existing_items, *, kind="receipt",
-                prompt_version=DEFAULT_PROMPT, on_usage=None) -> Extraction:
+    def extract(
+        self,
+        image,
+        media_type,
+        existing_items,
+        *,
+        kind="receipt",
+        prompt_version=DEFAULT_PROMPT,
+        on_usage=None,
+    ) -> Extraction:
         check_image(image, media_type)
         import anthropic  # optional: only the Claude provider needs it
 
@@ -302,15 +325,22 @@ class ClaudeProvider:
                                 "data": base64.standard_b64encode(image).decode("ascii"),
                             },
                         },
-                        {"type": "text", "text": build_prompt(prompt_version, kind, existing_items)},
+                        {
+                            "type": "text",
+                            "text": build_prompt(prompt_version, kind, existing_items),
+                        },
                     ],
                 }
             ],
         )
         usage = getattr(response, "usage", None)
         if on_usage is not None and usage is not None:
-            on_usage(Usage(input_tokens=getattr(usage, "input_tokens", 0) or 0,
-                           output_tokens=getattr(usage, "output_tokens", 0) or 0))
+            on_usage(
+                Usage(
+                    input_tokens=getattr(usage, "input_tokens", 0) or 0,
+                    output_tokens=getattr(usage, "output_tokens", 0) or 0,
+                )
+            )
         if response.stop_reason == "refusal":
             raise ExtractionError("Claude declined to read this image")
         if response.stop_reason == "max_tokens":
