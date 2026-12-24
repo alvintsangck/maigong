@@ -213,21 +213,21 @@ def render_report(runs: dict, scored: dict[str, list[CaseScore]], cases: list[Ca
 
     lines += ["## Summary", "", "| metric | " + " | ".join(labels) + " |", "|---" * (len(labels) + 1) + "|"]
     rows = [
-        ("provider / model / prompt", lambda l: describe(runs[l]["config"])),
-        ("**F1** (name match)", lambda l: pct(summaries[l].f1)),
-        ("precision (not invented)", lambda l: pct(summaries[l].precision)),
-        ("recall (not missed)", lambda l: pct(summaries[l].recall)),
-        ("quantity correct", lambda l: pct(summaries[l].quantity_accuracy)),
-        ("unit correct", lambda l: pct(summaries[l].unit_accuracy)),
-        ("linked to right item", lambda l: pct(summaries[l].match_accuracy)),
-        ("missed items", lambda l: str(summaries[l].missed)),
-        ("invented items", lambda l: str(summaries[l].invented)),
-        ("cases with errors", lambda l: str(summaries[l].errors)),
-        ("est. cost (all cases)", lambda l: cost(runs[l])[0]),
-        ("avg seconds / case", lambda l: cost(runs[l])[1]),
+        ("provider / model / prompt", lambda label: describe(runs[label]["config"])),
+        ("**F1** (name match)", lambda label: pct(summaries[label].f1)),
+        ("precision (not invented)", lambda label: pct(summaries[label].precision)),
+        ("recall (not missed)", lambda label: pct(summaries[label].recall)),
+        ("quantity correct", lambda label: pct(summaries[label].quantity_accuracy)),
+        ("unit correct", lambda label: pct(summaries[label].unit_accuracy)),
+        ("linked to right item", lambda label: pct(summaries[label].match_accuracy)),
+        ("missed items", lambda label: str(summaries[label].missed)),
+        ("invented items", lambda label: str(summaries[label].invented)),
+        ("cases with errors", lambda label: str(summaries[label].errors)),
+        ("est. cost (all cases)", lambda label: cost(runs[label])[0]),
+        ("avg seconds / case", lambda label: cost(runs[label])[1]),
     ]
     for name, fn in rows:
-        lines.append(f"| {name} | " + " | ".join(fn(l) for l in labels) + " |")
+        lines.append(f"| {name} | " + " | ".join(fn(label) for label in labels) + " |")
     lines += [
         "",
         "Quantity, unit and link are measured only over items that were found, "

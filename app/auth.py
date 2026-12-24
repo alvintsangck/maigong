@@ -41,7 +41,7 @@ class AuthSettings:
     session_days: int = 30
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] = os.environ) -> "AuthSettings":
+    def from_env(cls, env: Mapping[str, str] = os.environ) -> AuthSettings:
         password = env.get("MAIGONG_PASSWORD", "")
         secret = env.get("MAIGONG_SECRET", "")
         if len(password) < MIN_PASSWORD_LENGTH:

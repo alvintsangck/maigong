@@ -1,7 +1,6 @@
 import mimetypes
-from contextlib import asynccontextmanager
-
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
@@ -65,9 +64,9 @@ def create_item(data: ItemCreate, session: Session = Depends(get_session)):
     session.add(item)
     try:
         session.flush()
-    except IntegrityError:
+    except IntegrityError as e:
         session.rollback()
-        raise HTTPException(status_code=409, detail="Item name already exists")
+        raise HTTPException(status_code=409, detail="Item name already exists") from e
     if item.quantity > 0:
         session.add(StockMovement(item_id=item.id, delta=item.quantity, reason="initial"))
     session.commit()
@@ -190,7 +189,7 @@ async def scan_photo(
             extractor, image, file.content_type, existing, kind=kind
         )
     except extract.ExtractionError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
     by_id = {i.id: i for i in items}
     by_name = {_normalise(i.name): i for i in items}
@@ -199,10 +198,7 @@ async def scan_photo(
     for x in result.items:
         match = by_id.get(x.matched_item_id) or by_name.get(_normalise(x.name))
         current = match.quantity if match else None
-        if mode == "add":
-            resulting = (current or 0) + x.quantity
-        else:
-            resulting = x.quantity
+        resulting = (current or 0) + x.quantity if mode == "add" else x.quantity
         proposals.append(
             ScanProposal(
                 name=x.name,

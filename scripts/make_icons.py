@@ -1,5 +1,4 @@
 """Draw the 米缸 app icons as PNGs with only the standard library."""
-import math
 import struct
 import sys
 import zlib
