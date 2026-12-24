@@ -1,24 +1,8 @@
 """Read a receipt or shelf photo with a vision model and turn it into items.
 
-Two interchangeable providers do the reading:
-
-  * OllamaProvider  - a local vision model through Ollama (the default; free,
-                      nothing leaves your machine)
-  * ClaudeProvider  - Claude through the Anthropic API (optional; only used
-                      when ANTHROPIC_API_KEY is set)
-
-Both take the same input (image bytes plus the items you already have), use
-the same prompts and the same output schema, and return a validated
-`Extraction`. That is what lets the eval runner compare them fairly.
-
-Pick the provider for the app with environment variables:
-
-    EXTRACTOR_PROVIDER=ollama | claude        (default: ollama)
-    OLLAMA_MODEL=qwen3-vl:8b-instruct         OLLAMA_HOST=http://localhost:11434
-    CLAUDE_MODEL=claude-opus-5-5              ANTHROPIC_API_KEY=...
-
-This module knows nothing about FastAPI or the database, so the API, the eval
-runner (evals/run_eval.py) and the tests can all call it directly.
+Set EXTRACTOR_PROVIDER to ollama (default, local) or claude (needs
+ANTHROPIC_API_KEY). OLLAMA_MODEL, OLLAMA_HOST and CLAUDE_MODEL override the
+defaults below.
 """
 
 from __future__ import annotations
@@ -38,19 +22,13 @@ DEFAULT_PROVIDER = "ollama"
 DEFAULT_OLLAMA_MODEL = "qwen3-vl:8b-instruct"
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"
 DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
-DEFAULT_EFFORT = "medium"  # Claude only
+DEFAULT_EFFORT = "medium"
 DEFAULT_PROMPT = "v3"
 
 SUPPORTED_MEDIA_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 Kind = Literal["receipt", "shelf"]
-
-
-# ---------------------------------------------------------------------------
-# Output schema. Sent to Claude as a JSON schema via structured outputs, so the
-# reply always parses into these classes.
-# ---------------------------------------------------------------------------
 
 
 class ExtractedItem(BaseModel):
@@ -71,13 +49,7 @@ class ExtractionError(RuntimeError):
     """The model could not produce a usable answer (refusal, cut off, not running...)."""
 
 
-# ---------------------------------------------------------------------------
-# Prompts. Keep every version you evaluate here, so `run_eval.py --config`
-# can compare them on the same golden set. Change a prompt -> add a new key.
-# ---------------------------------------------------------------------------
-
 PROMPTS: dict[str, str] = {
-    # Baseline: says what we want and little else.
     "v1": """\
 You help a family keep track of what is in their home.
 Look at the photo and list the products in it.
@@ -89,9 +61,8 @@ Existing inventory items (JSON):
 
 For each product give its name, quantity and unit, and matched_item_id if it is
 one of the existing items, otherwise null.""",
-    # More explicit rules than v1. Written before any recorded real eval run.
-    # Two examples (toilet paper, jasmine rice) repeat lines from evals/cases,
-    # so v2's scores there may be flattering. Kept unchanged for comparison.
+    # Two examples repeat lines from evals/cases, so v2's scores there may be
+    # flattering. Kept unchanged for comparison.
     "v2": """\
 You help a family in Hong Kong keep track of what is in their home.
 Look at the photo and list the household products in it.
@@ -115,10 +86,7 @@ Rules:
   bottles for everything else unless the existing item says otherwise.
 - If you cannot read a line, leave it out rather than guess.
 - source_text: copy the receipt line (or describe what you saw on the shelf).""",
-    # Written after v2's real run on evals/cases (noodles counted in packs, soy
-    # sauce in the wrong unit, a carrier bag listed) and after finding that v2's
-    # egg count changed with the list of existing items. The examples avoid the
-    # products in evals/cases and evals/holdout. Results: evals/RESULTS-v3.md.
+    # Examples must not name products from evals/cases or evals/holdout.
     "v3": """\
 You help a family in Hong Kong keep a stock list of their home.
 Read the photo and list the household products in it.
@@ -204,18 +172,13 @@ def keep_known_ids(result: Extraction, existing_items: list[dict]) -> Extraction
     return result
 
 
-# ---------------------------------------------------------------------------
-# The provider interface
-# ---------------------------------------------------------------------------
-
-
 class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
 
 
 class Provider(Protocol):
-    name: str  # "ollama" or "claude"
+    name: str
     model: str
 
     def available(self) -> tuple[bool, str]:
@@ -232,11 +195,6 @@ class Provider(Protocol):
         on_usage: Callable[[Usage], None] | None = None,
     ) -> Extraction:
         """Read the photo. Raises ExtractionError if the model can't answer."""
-
-
-# ---------------------------------------------------------------------------
-# Ollama (local, default)
-# ---------------------------------------------------------------------------
 
 
 class OllamaProvider:
@@ -274,8 +232,8 @@ class OllamaProvider:
         payload = {
             "model": self.model,
             "stream": False,
-            "format": Extraction.model_json_schema(),  # Ollama structured outputs
-            "options": {"temperature": 0},  # same photo -> same answer, for evals
+            "format": Extraction.model_json_schema(),
+            "options": {"temperature": 0},  # repeatable evals
             "messages": [
                 {
                     "role": "user",
@@ -303,11 +261,6 @@ class OllamaProvider:
         return keep_known_ids(result, existing_items)
 
 
-# ---------------------------------------------------------------------------
-# Claude (optional)
-# ---------------------------------------------------------------------------
-
-
 class ClaudeProvider:
     name = "claude"
 
@@ -317,7 +270,6 @@ class ClaudeProvider:
         self._client = client
 
     def available(self) -> tuple[bool, str]:
-        # Only ever check that the key is set; never read or log its value.
         if self._client is not None or os.environ.get("ANTHROPIC_API_KEY"):
             return True, ""
         return False, (
@@ -328,9 +280,9 @@ class ClaudeProvider:
     def extract(self, image, media_type, existing_items, *, kind="receipt",
                 prompt_version=DEFAULT_PROMPT, on_usage=None) -> Extraction:
         check_image(image, media_type)
-        import anthropic  # only needed when Claude is actually used
+        import anthropic  # optional: only the Claude provider needs it
 
-        client = self._client or anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
+        client = self._client or anthropic.Anthropic()
         response = client.beta.messages.parse(
             model=self.model,
             max_tokens=16000,
@@ -368,10 +320,6 @@ class ClaudeProvider:
             raise ExtractionError("Claude's answer did not match the expected format")
         return keep_known_ids(response.parsed_output, existing_items)
 
-
-# ---------------------------------------------------------------------------
-# Choosing a provider
-# ---------------------------------------------------------------------------
 
 PROVIDERS = {"ollama": OllamaProvider, "claude": ClaudeProvider}
 

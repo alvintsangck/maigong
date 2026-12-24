@@ -66,7 +66,7 @@ def test_scan_proposes_changes_for_receipt(client, fake_extractor):
         items=[
             ExtractedItem(name="香米", quantity=5, unit="kg", matched_item_id=rice["id"], source_text="香米 5KG"),
             ExtractedItem(name="牛奶", quantity=2, unit="盒", matched_item_id=None, source_text="鮮奶 x2"),
-            # Claude guessed an id we never offered: must be ignored
+            # an id we never offered
             ExtractedItem(name="麵包", quantity=1, unit="個", matched_item_id=999, source_text="麵包"),
         ]
     )
@@ -80,9 +80,7 @@ def test_scan_proposes_changes_for_receipt(client, fake_extractor):
     assert milk_p["item_id"] is None and milk_p["resulting_quantity"] == 2
     assert bread_p["item_id"] is None
 
-    # the extractor was told what we already have
     assert fake_extractor.calls[0]["existing"][0]["name"] == "米"
-    # nothing is applied until the user confirms
     assert client.get(f"/items/{rice['id']}").json()["quantity"] == 1
 
 
@@ -162,9 +160,6 @@ def test_apply_unknown_item_is_404_and_changes_nothing(client):
     assert client.get(f"/items/{rice['id']}").json()["quantity"] == 1
 
 
-# ---- providers, each with its network call faked ----
-
-
 def test_get_provider_defaults_to_ollama(monkeypatch):
     monkeypatch.delenv("EXTRACTOR_PROVIDER", raising=False)
     monkeypatch.delenv("OLLAMA_MODEL", raising=False)
@@ -205,7 +200,7 @@ def test_ollama_provider_builds_request_and_cleans_ids(monkeypatch):
     assert usage[0].input_tokens == 900 and usage[0].output_tokens == 80
     path, payload = sent[0]
     assert path == "/api/chat" and payload["model"] == "qwen3-vl:8b-instruct"
-    assert payload["format"]["properties"]["items"]  # JSON schema for structured output
+    assert payload["format"]["properties"]["items"]
     assert payload["options"]["temperature"] == 0
     msg = payload["messages"][0]
     assert msg["images"] and '"name": "米"' in msg["content"]

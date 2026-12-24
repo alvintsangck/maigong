@@ -27,7 +27,7 @@ def pred(name, qty, unit, mid=None):
 def test_normalise_name_drops_case_spaces_and_pack_sizes():
     assert normalise_name("JASMINE RICE 8KG") == "jasminerice"
     assert normalise_name("廁紙 10卷裝") == "廁紙"
-    assert normalise_name("Ｅｇｇｓ") == "eggs"  # full-width letters
+    assert normalise_name("Ｅｇｇｓ") == "eggs"
     assert normalise_unit("公斤") == "kg" and normalise_unit("KG") == "kg"
 
 
@@ -75,7 +75,6 @@ def test_empty_prediction_scores_zero_recall():
 
 
 def test_runner_end_to_end_with_fake_extractor(tmp_path):
-    """The whole runner: load the real sample cases, fake the model, write a report."""
     out = tmp_path / "results"
     assert run_eval.main(["--dry-run", "--out", str(out),
                           "--config", "x=claude-opus-5-5,v1", "--config", "local=qwen3-vl:8b-instruct"]) == 0
@@ -89,7 +88,6 @@ def test_runner_end_to_end_with_fake_extractor(tmp_path):
     assert saved["local"]["config"]["provider"] == "ollama" and saved["local"]["config"]["effort"] is None
     assert "$0 local" in report
 
-    # rescoring the saved predictions gives the same summary
     assert run_eval.main(["--rescore", str(run_dir / "predictions.json"), "--out", str(out)]) == 0
 
 
