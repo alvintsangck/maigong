@@ -1,7 +1,11 @@
 """The eval's grader must itself be right, so it gets its own tests."""
 
 import json
+import re
 
+import pytest
+
+from app import extract
 from evals import run_eval
 from evals.scoring import normalise_name, normalise_unit, score_case, summarise
 
@@ -23,7 +27,7 @@ def pred(name, qty, unit, mid=None):
 def test_normalise_name_drops_case_spaces_and_pack_sizes():
     assert normalise_name("JASMINE RICE 8KG") == "jasminerice"
     assert normalise_name("廁紙 10卷裝") == "廁紙"
-    assert normalise_name("Ｅｇｇｓ") == "eggs"  # full-width letters
+    assert normalise_name("Ｅｇｇｓ") == "eggs"
     assert normalise_unit("公斤") == "kg" and normalise_unit("KG") == "kg"
 
 
@@ -71,7 +75,6 @@ def test_empty_prediction_scores_zero_recall():
 
 
 def test_runner_end_to_end_with_fake_extractor(tmp_path):
-    """The whole runner: load the real sample cases, fake the model, write a report."""
     out = tmp_path / "results"
     assert run_eval.main(["--dry-run", "--out", str(out),
                           "--config", "x=claude-opus-5-5,v1", "--config", "local=qwen3-vl:8b-instruct"]) == 0
@@ -85,12 +88,12 @@ def test_runner_end_to_end_with_fake_extractor(tmp_path):
     assert saved["local"]["config"]["provider"] == "ollama" and saved["local"]["config"]["effort"] is None
     assert "$0 local" in report
 
-    # rescoring the saved predictions gives the same summary
     assert run_eval.main(["--rescore", str(run_dir / "predictions.json"), "--out", str(out)]) == 0
 
 
-def test_sample_cases_are_well_formed():
-    cases = run_eval.load_cases(run_eval.EVALS_DIR / "cases")
+@pytest.mark.parametrize("folder", ["cases", "holdout"])
+def test_sample_cases_are_well_formed(folder):
+    cases = run_eval.load_cases(run_eval.EVALS_DIR / folder)
     assert len(cases) >= 3
     for case in cases:
         ids = {i["id"] for i in case.expected["existing_items"]}
@@ -98,3 +101,15 @@ def test_sample_cases_are_well_formed():
         assert ids and case.expected["kind"] in ("receipt", "shelf")
         for item in case.expected["items"]:
             assert item.get("matches") in names | {None}, (case.name, item)
+
+
+@pytest.mark.parametrize("folder", ["cases", "holdout"])
+def test_v3_prompt_does_not_name_products_from_the_eval(folder):
+    """v2's examples repeat lines from evals/cases; v3 must not leak answers."""
+    prompt = extract.PROMPTS["v3"].casefold()
+    for case in run_eval.load_cases(run_eval.EVALS_DIR / folder):
+        for item in case.expected["items"]:
+            for name in [item["name"], *item.get("aliases", [])]:
+                # whole words for English, so "price" does not count as "rice"
+                pattern = rf"(?<![a-z]){re.escape(name.casefold())}(?![a-z])"
+                assert not re.search(pattern, prompt), (case.name, name)

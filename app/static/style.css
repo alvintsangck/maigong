@@ -87,7 +87,19 @@ input {
 #history-list .delta.neg { color: var(--danger); }
 #history-list small { color: var(--muted); display: block; }
 
+.login { max-width: 400px; margin: 48px auto 0; padding: 0 16px; }
+.login form {
+  display: grid; gap: 14px; padding: 20px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+}
+.login h2 { margin: 0; color: var(--ink); font-size: 1.2rem; }
+
 .header-actions { display: flex; gap: 8px; }
+.header-actions button { white-space: nowrap; }
+@media (max-width: 400px) {
+  .header-actions { gap: 6px; }
+  .header-actions button { padding: 8px 10px; font-size: .95rem; }
+}
 .scan { padding: 18px; display: grid; gap: 12px; }
 .segmented { display: grid; gap: 6px; }
 .segmented label {

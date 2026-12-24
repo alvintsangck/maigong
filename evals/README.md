@@ -35,6 +35,8 @@ Quantity, unit and link only cover products that were found, so 100% means littl
 
 **The v2 prompt's score is inflated.** Two of its examples, "廁紙 10卷裝 x2" and "JASMINE RICE 8KG", overlap with cases 001 and 002, so it had seen part of the test. Its rise in quantity accuracy from 77% to 92% is not proof of improvement. See the [report](reports/2026-12-20-qwen3-vl-8b-v1-v2.md).
 
+**v3 is the app's default.** It drops the overlapping examples and was tested on the receipts in [`holdout/`](holdout/), which were not looked at while writing it. Quantities improved but units got slightly worse. See the [results](RESULTS-v3.md) (in Cantonese).
+
 ## Add your own receipts
 
 The sample images are computer-drawn and very clean, so real photos are the more useful test.
@@ -59,4 +61,5 @@ Tips:
 
 - **Variety beats volume.** 10 to 20 different kinds of photo (creased, tilted, handwritten, Chinese, English, a fridge) teach you more than 50 receipts from one supermarket.
 - **A mistake may be in the label.** Check the label first. After fixing it, use `--rescore` to score the saved answers again without calling the model.
-- **Hold some cases back.** Do not look at them while changing a prompt, then use them at the end to check that the improvement is real.
+- **Hold some cases back.** Do not look at them while changing a prompt, then use them at the end to check that the improvement is real. `holdout/` does this. Once you tune a prompt on its mistakes, you need new held-out receipts.
+- **Vary the items already at home.** The same photo and prompt can give a different quantity when that list changes.

@@ -6,12 +6,20 @@ const NO_CATEGORY = "未分類";
 
 let items = [];
 let currentItem = null;
+let loginEpoch = 0;
 
 async function api(path, options = {}) {
+  const epoch = loginEpoch;
   const res = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
+    // The browser must set FormData's Content-Type, which includes the boundary.
+    headers: options.body instanceof FormData ? {} : { "Content-Type": "application/json" },
     ...options,
   });
+  if (epoch !== loginEpoch) throw loggedOutError(); // late reply from before a logout
+  if (res.status === 401 && path !== "/auth/login") {
+    showLogin($("#app").hidden ? "" : "登入過期咗，請再登入。");
+    throw loggedOutError();
+  }
   if (!res.ok) {
     let detail = `出錯（${res.status}）`;
     try {
@@ -22,8 +30,78 @@ async function api(path, options = {}) {
     err.status = res.status;
     throw err;
   }
-  return res.status === 204 ? null : res.json();
+  const body = res.status === 204 ? null : await res.json();
+  if (epoch !== loginEpoch) throw loggedOutError();
+  return body;
 }
+
+function loggedOutError() {
+  const err = new Error("請先登入");
+  err.loggedOut = true;
+  return err;
+}
+
+function showLogin(note = "") {
+  loginEpoch += 1;
+  items = [];
+  currentItem = null;
+  scanProposals = [];
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  document.querySelectorAll("dialog form").forEach((f) => f.reset());
+  $("#history-title").textContent = "記錄";
+  $("#history-list").replaceChildren();
+  $("#scan-list").replaceChildren();
+  $("#scan-file").value = "";
+  showStatus("");
+  render();
+  $("#app").hidden = true;
+  $("#header-actions").hidden = true;
+  $("#login").hidden = false;
+  $("#login-form").reset();
+  $("#login-error").hidden = true;
+  $("#login-note").textContent = note;
+  $("#login-note").hidden = !note;
+  $("#login-form").password.focus();
+}
+
+function showApp() {
+  $("#login").hidden = true;
+  $("#app").hidden = false;
+  $("#header-actions").hidden = false;
+}
+
+$("#login-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const form = ev.currentTarget;
+  const err = $("#login-error");
+  err.hidden = true;
+  $("#login-submit").disabled = true;
+  try {
+    await api("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ password: form.password.value }),
+    });
+    form.reset();
+    loginEpoch += 1;
+    showApp();
+    await load();
+  } catch (e) {
+    if (e.loggedOut) return;
+    err.textContent = e.status ? e.message : "連唔到米缸，檢查吓網絡再試";
+    err.hidden = false;
+  } finally {
+    $("#login-submit").disabled = false;
+  }
+});
+
+$("#logout-btn").addEventListener("click", async () => {
+  try {
+    await api("/auth/logout", { method: "POST" });
+    showLogin("已經登出。");
+  } catch (e) {
+    if (!e.loggedOut) showStatus("登出唔到，你仲係登入緊，連返網絡再試");
+  }
+});
 
 function fmt(n) {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
@@ -88,8 +166,11 @@ function render() {
 async function load() {
   try {
     items = await api("/items");
+    showApp();
     render();
   } catch (e) {
+    if (e.loggedOut) return;
+    showApp();
     showStatus(navigator.onLine ? `載入唔到：${e.message}` : "冇網絡，連返先再試");
   }
 }
@@ -103,6 +184,7 @@ async function adjust(item, delta, reason) {
     items = items.map((i) => (i.id === updated.id ? updated : i));
     render();
   } catch (e) {
+    if (e.loggedOut) return;
     showStatus(e.status === 400 ? `${item.name}已經唔夠減喇` : `改唔到：${e.message}`);
   }
 }
@@ -131,6 +213,7 @@ addForm.addEventListener("submit", async (ev) => {
     await load();
     showStatus(`加咗「${payload.name}」`);
   } catch (e) {
+    if (e.loggedOut) return;
     const err = $("#add-error");
     err.textContent = e.status === 409 ? `已經有「${payload.name}」喇` : `儲存唔到：${e.message}`;
     err.hidden = false;
@@ -168,6 +251,7 @@ async function openHistory(item) {
       return li;
     }));
   } catch (e) {
+    if (e.loggedOut) return;
     const li = document.createElement("li");
     li.textContent = `載入唔到記錄：${e.message}`;
     list.append(li);
@@ -181,6 +265,7 @@ $("#delete-btn").addEventListener("click", async () => {
     showStatus(`刪咗「${currentItem.name}」`);
     await load();
   } catch (e) {
+    if (e.loggedOut) return;
     showStatus(`刪唔到：${e.message}`);
   }
 });
@@ -229,15 +314,14 @@ $("#scan-file").addEventListener("change", async (ev) => {
     const form = new FormData();
     form.append("file", image, "photo.jpg");
     form.append("kind", kind);
-    const res = await fetch("/receipts/scan", { method: "POST", body: form });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : `出錯（${res.status}）`);
+    const body = await api("/receipts/scan", { method: "POST", body: form });
     scanProposals = body.proposals;
     if (scanProposals.length === 0) throw new Error("張相入面搵唔到貨品，試吓影清楚啲。");
     renderProposals();
     scanStep("review");
   } catch (e) {
     scanStep("pick");
+    if (e.loggedOut) return;
     const err = $("#scan-error");
     err.textContent = e.message;
     err.hidden = false;
@@ -322,6 +406,7 @@ $("#scan-review").addEventListener("submit", async (ev) => {
     await load();
     showStatus(`改咗 ${out.applied} 樣嘢`);
   } catch (e) {
+    if (e.loggedOut) return;
     const err = $("#scan-error");
     err.textContent = `套用唔到：${e.message}`;
     err.hidden = false;
@@ -334,7 +419,7 @@ document.querySelectorAll("[data-close]").forEach((b) =>
   b.addEventListener("click", () => b.closest("dialog").close()));
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") load();
+  if (document.visibilityState === "visible" && $("#login").hidden) load();
 });
 
 if ("serviceWorker" in navigator) {

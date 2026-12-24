@@ -28,6 +28,11 @@ class StockMovement(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow)
 
 
+class LoginSession(SQLModel, table=True):
+    token_hash: str = Field(primary_key=True)
+    expires_at: int = Field(index=True)
+
+
 class ItemCreate(SQLModel):
     name: str
     category: str | None = None

@@ -28,56 +28,69 @@ You need [uv](https://docs.astral.sh/uv/) and, for photo scanning, [Ollama](http
 brew install uv ollama
 brew services start ollama
 ollama pull qwen3-vl:8b-instruct    # about 6 GB
-uv run uvicorn app.main:app --reload
+cp .env.example .env                # then fill it in, see Login below
+uv run --env-file .env uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000/> for the app, or <http://127.0.0.1:8000/docs> for the API.
+Open <http://127.0.0.1:8000/> for the app, or <http://127.0.0.1:8000/docs> for the API once you have logged in.
 
 To use Claude instead, set `EXTRACTOR_PROVIDER=claude` and `ANTHROPIC_API_KEY`. Photos are then sent to Anthropic.
 
 Run the tests with `uv run pytest`. They need no model or API key.
 
+### Login
+
+The household shares one password. Set these in `.env`:
+
+- `MAIGONG_PASSWORD`: the password, at least 12 characters.
+- `MAIGONG_SECRET`: protects login sessions. Generate it with `openssl rand -hex 32`.
+- `MAIGONG_COOKIE_SECURE`: keep `true` on HTTPS. Set it to `false` when you open the app over plain `http://`, such as from a phone on home Wi-Fi or in Safari on `localhost`. Otherwise you return to the login screen right after logging in.
+
+The app refuses to start without a password and secret, so it cannot run unprotected by accident. Changing either one logs everyone out.
+
+Too many wrong passwords block new logins for a while. There is also a limit across all devices, because client addresses can be faked, so someone guessing passwords can briefly lock the family out. Devices already logged in are not affected.
+
 ### On your phone
 
-Start the server with `--host 0.0.0.0`, open `http://<your computer's IP>:8000` on the same Wi-Fi, then add it to the home screen. Browsers only allow offline caching over HTTPS or on `localhost`, so the app will not open offline this way.
+Set `MAIGONG_COOKIE_SECURE=false`, start the server with `--host 0.0.0.0`, open `http://<your computer's IP>:8000` on the same Wi-Fi, then add it to the home screen. Browsers only allow offline caching over HTTPS or on `localhost`, so the app will not open offline this way.
 
 ### With Docker
 
 ```bash
 docker build -t maigong .
-docker run -d --name maigong -p 8000:8000 -v maigong-data:/data \
+docker run -d --name maigong -p 8000:8000 --env-file .env -v maigong-data:/data \
   -e OLLAMA_HOST=http://host.docker.internal:11434 maigong
 ```
 
-The `maigong-data` volume holds the database. `OLLAMA_HOST` lets the container reach Ollama on a Mac or Windows host.
+The `maigong-data` volume holds the database. `OLLAMA_HOST` lets the container reach Ollama on a Mac or Windows host. Do not put quotes around values in `.env`, because Docker treats them as part of the value.
 
 ### Deploying
 
-**Do not put this on the public internet yet: it has no login.** Anyone with the URL could read and change your inventory.
-
-On a private network, any Docker host works. Keep `/data` on a persistent volume or each deploy wipes the database, and run a single instance because SQLite is a local file.
+- Use HTTPS and keep `MAIGONG_COOKIE_SECURE=true`.
+- Set a new password and secret in the host's secret settings. Do not reuse your local ones.
+- Keep `/data` on a persistent volume, or each deploy wipes the database.
+- Run a single instance, because the database is a local file and the wrong-password count is kept in memory.
+- Photo scanning needs an Ollama server the host can reach, or Claude.
 
 ## Eval results
 
-Run on 2026-12-20 with local `qwen3-vl:8b-instruct`, on 3 images with 13 products:
+The app uses prompt v3. This test used local `qwen3-vl:8b-instruct` on 2026-12-21, with 3 receipts (14 products) that were not looked at while writing the prompt:
 
-| Metric | Prompt v1 | Prompt v2 |
+| Metric | Prompt v2 | Prompt v3 |
 | --- | --- | --- |
-| F1 | 96% | 96% |
-| Precision | 93% | 93% |
-| Recall | 100% | 100% |
-| Quantity correct | 77% (10/13) | 92% (12/13) |
+| Quantity correct | 50% (7/14) | 71% (10/14) |
+| Unit correct | 86% (12/14) | 79% (11/14) |
 
-Read these numbers with care:
+F1, precision and recall were 100% for both.
 
-- **All 3 images are synthetic.** They are clean and few, so they do not show how well the model reads real receipts.
-- **The rise from 77% to 92% is not proof of improvement.** Examples in the v2 prompt overlap with the test receipts, and the gain is only 2 products, one of which is in those examples. It needs a test on unseen photos.
+- **v3 is a trade-off, not an improvement across the board.** Units got slightly worse. It is the default because a wrong quantity matters more than a wrong unit word.
+- **Treat the numbers as a rough guide.** One product is worth about 7 points, and every image is synthetic and clean, so real receipts may do worse.
 
-See the [full report](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md) for each mistake, and the [eval guide](evals/README.md) for the design and how to add your own receipts.
+See the [v2 and v3 results](evals/RESULTS-v3.md) (in Cantonese) for each mistake, the [earlier v1 and v2 report](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md), and the [eval guide](evals/README.md) for the design and how to add your own receipts.
 
 ## Known limitations
 
-- **No login,** as noted above.
+- **One shared password.** There are no separate accounts, so you cannot see who changed what. Removing one device means changing the password, which logs everyone out.
 - **Not tested on real receipts.**
-- **Plastic bags are listed as products,** even though the v2 prompt says to skip them.
-- **Pack sizes can be miscounted.** For 3 five-packs of instant noodles, the expected answer is 15 packs, but both prompts answered 3.
+- **Plastic bags can be listed as products,** even though the prompt says to skip them.
+- **Pack sizes can be miscounted.** For 2 four-packs of canned tuna, the expected answer is 8 cans, but v3 answered 2.

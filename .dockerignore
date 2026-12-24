@@ -6,3 +6,5 @@ tests
 scripts
 .pytest_cache
 evals
+.env
+.env.*

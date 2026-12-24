@@ -1,6 +1,5 @@
 import mimetypes
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from collections.abc import Callable
 
@@ -10,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
-from app import extract
+from app import auth, extract
 from app.db import get_session, init_db
 from app.models import (
     ApplyRequest,
@@ -29,14 +28,16 @@ from app.models import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.auth = auth.Auth(auth.AuthSettings.from_env())
     init_db()
     yield
 
 
-STATIC_DIR = Path(__file__).parent / "static"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
-app = FastAPI(title="米缸 MaiGong", lifespan=lifespan)
+app = FastAPI(title="米缸 MaiGong", lifespan=lifespan, redoc_url=None)
+app.middleware("http")(auth.require_login)
+app.include_router(auth.router)
 
 
 def get_item_or_404(session: Session, item_id: int) -> Item:
@@ -267,4 +268,4 @@ def apply_scan(data: ApplyRequest, session: Session = Depends(get_session)):
 
 # The PWA frontend. Mounted last so the API routes above take precedence;
 # served from the root so the service worker's scope covers the whole app.
-app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="frontend")
+app.mount("/", StaticFiles(directory=auth.STATIC_DIR, html=True), name="frontend")

@@ -1,0 +1,16 @@
+{
+  "description": "中文藥房收據：已有同新貨品都要包裝數乘購買數量；購物袋同會員折扣唔係貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 2, "name": "牙膏", "unit": "支", "category": "日用品"},
+    {"id": 5, "name": "洗頭水", "unit": "支", "category": "日用品"},
+    {"id": 7, "name": "茶葉", "unit": "罐", "category": "飲品"},
+    {"id": 9, "name": "紙巾", "unit": "包", "category": "日用品"}
+  ],
+  "items": [
+    {"name": "牙膏", "aliases": ["toothpaste"], "quantity": 6, "unit": "支", "matches": "牙膏"},
+    {"name": "洗頭水", "aliases": ["洗髮水", "洗髮露"], "quantity": 1, "unit": "支", "matches": "洗頭水"},
+    {"name": "紙巾", "aliases": ["面紙"], "quantity": 12, "unit": "包", "matches": "紙巾"},
+    {"name": "口罩", "aliases": ["外科口罩"], "quantity": 30, "unit": "個", "unit_aliases": ["隻", "片"], "matches": null}
+  ]
+}
