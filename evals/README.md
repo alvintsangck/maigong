@@ -37,6 +37,8 @@ Quantity, unit and link only cover products that were found, so 100% means littl
 
 **v3 is the app's default.** It drops the overlapping examples and was tested on the receipts in [`holdout/`](holdout/), which were not looked at while writing it. Quantities improved but units got slightly worse. See the [results](RESULTS-v3.md).
 
+**Rules in code then fixed most pack sizes.** They were written after seeing the mistakes on `holdout/`, so they were tested on new receipts in [`holdout2/`](holdout2/). See the [results](RESULTS-receipt-rules.md).
+
 ## Add your own receipts
 
 The sample images are computer-drawn and very clean, so real photos are the more useful test.
@@ -61,5 +63,5 @@ Tips:
 
 - **Variety beats volume.** 10 to 20 different kinds of photo (creased, tilted, handwritten, Chinese, English, a fridge) teach you more than 50 receipts from one supermarket.
 - **A mistake may be in the label.** Check the label first. After fixing it, use `--rescore` to score the saved answers again without calling the model.
-- **Hold some cases back.** Do not look at them while changing a prompt, then use them at the end to check that the improvement is real. `holdout/` does this. Once you tune a prompt on its mistakes, you need new held-out receipts.
+- **Hold some cases back.** Do not look at them while changing a prompt, then use them at the end to check that the improvement is real. `holdout/` and `holdout2/` did this. Their mistakes are now known. Once you tune a prompt on its mistakes, you need new held-out receipts.
 - **Vary the items already at home.** The same photo and prompt can give a different quantity when that list changes.
