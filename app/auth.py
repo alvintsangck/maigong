@@ -1,10 +1,3 @@
-"""One shared household password, exchanged for a server-side session.
-
-The cookie holds a random token; the database holds only a keyed hash of it.
-Logging out deletes the row, so a copied cookie stops working too. The key comes
-from the secret and the password, so changing either one logs everybody out.
-"""
-
 import hashlib
 import hmac
 import os
@@ -28,8 +21,7 @@ MIN_PASSWORD_LENGTH = 12
 MIN_SECRET_LENGTH = 32
 
 STATIC_DIR = Path(__file__).parent / "static"
-# Everything not listed here needs a login, so a new route is protected by default.
-# The static files are only the empty app shell; they hold no stock data.
+# Anything not listed needs a login, so new routes are protected by default.
 PUBLIC_READS = {"/", "/health"} | {
     "/" + p.relative_to(STATIC_DIR).as_posix() for p in STATIC_DIR.rglob("*") if p.is_file()
 }
@@ -38,7 +30,7 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
 class ConfigError(RuntimeError):
-    """Login settings are missing or too weak. Never contains the values."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -66,7 +58,7 @@ class AuthSettings:
 
     @property
     def cookie_name(self) -> str:
-        # Browsers only accept a __Host- cookie if it is Secure and set by this exact host.
+        # Browsers reject __Host- cookies that are not Secure.
         return "__Host-maigong_session" if self.cookie_secure else "maigong_session"
 
     @property
@@ -79,11 +71,7 @@ def _bytes(text: str) -> bytes:
 
 
 class LoginLimiter:
-    """Counts failed logins in memory, per address and overall.
-
-    The overall limit matters because a client can fake X-Forwarded-For to look
-    like many addresses. It also caps how much this can ever store.
-    """
+    # The overall limit is needed because X-Forwarded-For can be faked to look like many clients.
 
     def __init__(
         self,
@@ -97,7 +85,7 @@ class LoginLimiter:
         self._lock = threading.Lock()
 
     def attempt(self, client: str, check: Callable[[], bool]) -> tuple[bool, int]:
-        """Run `check` unless blocked. Returns (ok, seconds to wait if blocked)."""
+        """Returns (ok, seconds to wait if blocked)."""
         with self._lock:
             now = self.clock()
             self._failures = [f for f in self._failures if now - f[0] < self.window]
@@ -120,6 +108,7 @@ class Auth:
     def __init__(self, settings: AuthSettings, limiter: LoginLimiter | None = None):
         self.settings = settings
         self.limiter = limiter or LoginLimiter()
+        # Keyed on both, so changing the password or the secret ends every session.
         self._key = hmac.digest(_bytes(settings.secret), _bytes(settings.password), "sha256")
 
     def check_password(self, attempt: str) -> bool:
@@ -153,11 +142,7 @@ class Auth:
 
 
 def is_cross_site(request: Request) -> bool:
-    """CSRF check for writes, on top of the SameSite=Strict cookie.
-
-    Browsers say where a request came from; page scripts cannot fake these
-    headers. Tools like curl send neither, and carry no one else's cookie.
-    """
+    # Browsers may omit Sec-Fetch-Site on plain http, so fall back to Origin.
     fetch_site = request.headers.get("sec-fetch-site")
     if fetch_site is not None:
         return fetch_site not in ("same-origin", "none")
@@ -168,7 +153,7 @@ def is_cross_site(request: Request) -> bool:
 
 
 async def require_login(request: Request, call_next) -> Response:
-    """Middleware, so a stranger is turned away before any upload is read."""
+    # Middleware rather than a dependency: FastAPI reads the upload before running dependencies.
     path = request.url.path
     safe = request.method in SAFE_METHODS
     if not safe and is_cross_site(request):

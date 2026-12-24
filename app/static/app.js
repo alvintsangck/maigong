@@ -6,16 +6,16 @@ const NO_CATEGORY = "未分類";
 
 let items = [];
 let currentItem = null;
-let loginEpoch = 0; // goes up on every login and logout
+let loginEpoch = 0;
 
 async function api(path, options = {}) {
   const epoch = loginEpoch;
   const res = await fetch(path, {
-    // FormData has to set its own Content-Type
+    // The browser must set FormData's Content-Type, which includes the boundary.
     headers: options.body instanceof FormData ? {} : { "Content-Type": "application/json" },
     ...options,
   });
-  if (epoch !== loginEpoch) throw loggedOutError(); // late answer from before a logout
+  if (epoch !== loginEpoch) throw loggedOutError(); // late reply from before a logout
   if (res.status === 401 && path !== "/auth/login") {
     showLogin($("#app").hidden ? "" : "登入過期咗，請再登入。");
     throw loggedOutError();
@@ -42,7 +42,6 @@ function loggedOutError() {
   return err;
 }
 
-// Back to the login screen, with nothing about the household left in the page.
 function showLogin(note = "") {
   loginEpoch += 1;
   items = [];

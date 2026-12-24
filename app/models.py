@@ -29,8 +29,8 @@ class StockMovement(SQLModel, table=True):
 
 
 class LoginSession(SQLModel, table=True):
-    token_hash: str = Field(primary_key=True)  # never the token itself
-    expires_at: int = Field(index=True)  # Unix time
+    token_hash: str = Field(primary_key=True)
+    expires_at: int = Field(index=True)
 
 
 class ItemCreate(SQLModel):

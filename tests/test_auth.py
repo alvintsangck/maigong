@@ -1,5 +1,3 @@
-"""Login protection. `anon` is a stranger, `client` has logged in."""
-
 import logging
 import re
 
@@ -21,14 +19,10 @@ def login(client, password=PASSWORD, **kw):
 
 
 def api_routes():
-    # The schema lists every route, including ones added later or from a router
     for path, methods in app.openapi()["paths"].items():
         for method in methods:
             if path != "/health" and not path.startswith("/auth/"):
                 yield method.upper(), re.sub(r"{\w+}", "1", path)
-
-
-# ---- who gets in ----
 
 
 def test_every_api_route_needs_login(anon):
@@ -68,9 +62,6 @@ def test_wrong_password_and_made_up_cookie(anon):
     assert r.status_code == 401 and "set-cookie" not in r.headers
     anon.cookies.set(COOKIE, "made-up")
     assert anon.get("/items").status_code == 401
-
-
-# ---- sessions ----
 
 
 def test_logout_kills_the_session_even_for_a_copied_cookie(client):
@@ -121,9 +112,6 @@ def test_cookie_attributes(anon):
     assert not any(p.startswith("domain") for p in parts)
 
 
-# ---- CSRF ----
-
-
 @pytest.mark.parametrize("headers", [
     {"Sec-Fetch-Site": "cross-site"},
     {"Sec-Fetch-Site": "same-site"},
@@ -134,7 +122,7 @@ def test_writes_from_other_sites_are_refused(client, headers):
     assert client.post("/items", json={"name": "米"}, headers=headers).status_code == 403
     assert client.post("/auth/logout", headers=headers).status_code == 403
     assert login(client, headers=headers).status_code == 403
-    assert client.get("/items").json() == []  # still logged in, nothing added
+    assert client.get("/items").json() == []
 
 
 @pytest.mark.parametrize("headers", [
@@ -143,9 +131,6 @@ def test_writes_from_other_sites_are_refused(client, headers):
 ])
 def test_writes_from_our_own_page_work(client, headers):
     assert client.post("/items", json={"name": "米"}, headers=headers).status_code == 201
-
-
-# ---- password guessing ----
 
 
 def test_guessing_is_blocked_even_with_the_right_password(anon):
@@ -163,21 +148,18 @@ def test_limiter_window_and_overall_cap():
     wrong, right = (lambda: False), (lambda: True)
 
     limiter.attempt("a", wrong)
-    assert limiter.attempt("a", right) == (True, 0)  # success clears a's count
+    assert limiter.attempt("a", right) == (True, 0)
     limiter.attempt("a", wrong)
     limiter.attempt("a", wrong)
     assert limiter.attempt("a", right)[0] is False
-    assert limiter.attempt("b", right) == (True, 0)  # others are not affected yet
+    assert limiter.attempt("b", right) == (True, 0)
 
-    limiter.attempt("b", wrong)  # third failure overall
+    limiter.attempt("b", wrong)
     ok, wait = limiter.attempt("c", right)
     assert not ok and wait > 0
 
     now[0] = 60
     assert limiter.attempt("a", right) == (True, 0)
-
-
-# ---- settings ----
 
 
 @pytest.mark.parametrize("env", [

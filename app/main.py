@@ -28,7 +28,7 @@ from app.models import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.auth = auth.Auth(auth.AuthSettings.from_env())  # refuses to start if not set
+    app.state.auth = auth.Auth(auth.AuthSettings.from_env())
     init_db()
     yield
 
