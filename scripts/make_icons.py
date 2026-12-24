@@ -1,12 +1,12 @@
 """Draw the 米缸 app icons as PNGs with only the standard library."""
-import math
+
 import struct
 import sys
 import zlib
 from pathlib import Path
 
-BG = (196, 90, 44)       # 瓦缸色
-JAR = (250, 243, 230)    # 米白
+BG = (196, 90, 44)  # 瓦缸色
+JAR = (250, 243, 230)  # 米白
 RICE = (255, 255, 255)
 LINE = (120, 52, 24)
 

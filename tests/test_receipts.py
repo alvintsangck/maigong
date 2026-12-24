@@ -64,10 +64,20 @@ def test_scan_proposes_changes_for_receipt(client, fake_extractor):
     rice = item(client, name="米", unit="kg", quantity=1, min_quantity=2)
     fake_extractor.result = Extraction(
         items=[
-            ExtractedItem(name="香米", quantity=5, unit="kg", matched_item_id=rice["id"], source_text="香米 5KG"),
-            ExtractedItem(name="牛奶", quantity=2, unit="盒", matched_item_id=None, source_text="鮮奶 x2"),
+            ExtractedItem(
+                name="香米",
+                quantity=5,
+                unit="kg",
+                matched_item_id=rice["id"],
+                source_text="香米 5KG",
+            ),
+            ExtractedItem(
+                name="牛奶", quantity=2, unit="盒", matched_item_id=None, source_text="鮮奶 x2"
+            ),
             # an id we never offered
-            ExtractedItem(name="麵包", quantity=1, unit="個", matched_item_id=999, source_text="麵包"),
+            ExtractedItem(
+                name="麵包", quantity=1, unit="個", matched_item_id=999, source_text="麵包"
+            ),
         ]
     )
     r = scan(client)
@@ -87,7 +97,11 @@ def test_scan_proposes_changes_for_receipt(client, fake_extractor):
 def test_scan_matches_by_name_when_claude_gives_no_id(client, fake_extractor):
     tp = item(client, name="廁紙", unit="卷", quantity=3)
     fake_extractor.result = Extraction(
-        items=[ExtractedItem(name="廁紙", quantity=10, unit="卷", matched_item_id=None, source_text="廁紙10卷")]
+        items=[
+            ExtractedItem(
+                name="廁紙", quantity=10, unit="卷", matched_item_id=None, source_text="廁紙10卷"
+            )
+        ]
     )
     p = scan(client).json()["proposals"][0]
     assert p["item_id"] == tp["id"] and p["resulting_quantity"] == 13
@@ -96,7 +110,11 @@ def test_scan_matches_by_name_when_claude_gives_no_id(client, fake_extractor):
 def test_shelf_scan_sets_counts(client, fake_extractor):
     eggs = item(client, name="雞蛋", unit="隻", quantity=10)
     fake_extractor.result = Extraction(
-        items=[ExtractedItem(name="雞蛋", quantity=4, unit="隻", matched_item_id=eggs["id"], source_text="4 eggs")]
+        items=[
+            ExtractedItem(
+                name="雞蛋", quantity=4, unit="隻", matched_item_id=eggs["id"], source_text="4 eggs"
+            )
+        ]
     )
     p = scan(client, kind="shelf").json()["proposals"][0]
     assert p["mode"] == "set" and p["resulting_quantity"] == 4
@@ -186,15 +204,38 @@ def fake_ollama(monkeypatch, reply: dict, tags: list[str] | None = None):
 
 
 def test_ollama_provider_builds_request_and_cleans_ids(monkeypatch):
-    answer = {"items": [
-        {"name": "Rice", "quantity": 8, "unit": "kg", "matched_item_id": 1, "source_text": "RICE 8KG"},
-        {"name": "Salt", "quantity": 1, "unit": "pack", "matched_item_id": 42, "source_text": "SALT"},
-    ]}
-    sent = fake_ollama(monkeypatch, {"message": {"content": json.dumps(answer)},
-                                     "prompt_eval_count": 900, "eval_count": 80, "done_reason": "stop"})
+    answer = {
+        "items": [
+            {
+                "name": "Rice",
+                "quantity": 8,
+                "unit": "kg",
+                "matched_item_id": 1,
+                "source_text": "RICE 8KG",
+            },
+            {
+                "name": "Salt",
+                "quantity": 1,
+                "unit": "pack",
+                "matched_item_id": 42,
+                "source_text": "SALT",
+            },
+        ]
+    }
+    sent = fake_ollama(
+        monkeypatch,
+        {
+            "message": {"content": json.dumps(answer)},
+            "prompt_eval_count": 900,
+            "eval_count": 80,
+            "done_reason": "stop",
+        },
+    )
     usage = []
     p = extract.OllamaProvider(model="qwen3-vl:8b-instruct")
-    out = p.extract(PNG, "image/png", [{"id": 1, "name": "米", "unit": "kg"}], on_usage=usage.append)
+    out = p.extract(
+        PNG, "image/png", [{"id": 1, "name": "米", "unit": "kg"}], on_usage=usage.append
+    )
 
     assert [i.matched_item_id for i in out.items] == [1, None]
     assert usage[0].input_tokens == 900 and usage[0].output_tokens == 80
@@ -225,8 +266,11 @@ class FakeClient:
 
     def __init__(self, parsed, stop_reason="end_turn"):
         self.kwargs = None
-        self._response = SimpleNamespace(parsed_output=parsed, stop_reason=stop_reason,
-                                         usage=SimpleNamespace(input_tokens=10, output_tokens=5))
+        self._response = SimpleNamespace(
+            parsed_output=parsed,
+            stop_reason=stop_reason,
+            usage=SimpleNamespace(input_tokens=10, output_tokens=5),
+        )
         self.beta = SimpleNamespace(messages=SimpleNamespace(parse=self._parse))
 
     def _parse(self, **kwargs):
@@ -271,7 +315,9 @@ def test_claude_available_only_with_key(monkeypatch):
 
 def test_unknown_prompt_is_rejected():
     with pytest.raises(ValueError):
-        extract.ClaudeProvider(client=FakeClient(None)).extract(PNG, "image/png", [], prompt_version="nope")
+        extract.ClaudeProvider(client=FakeClient(None)).extract(
+            PNG, "image/png", [], prompt_version="nope"
+        )
 
 
 def test_v3_is_the_default_prompt_and_v2_is_kept_for_comparison():

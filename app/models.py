@@ -1,11 +1,11 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from sqlmodel import Field, SQLModel
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Item(SQLModel, table=True):
@@ -61,7 +61,7 @@ class ItemRead(SQLModel):
     is_low: bool
 
     @classmethod
-    def from_item(cls, item: Item) -> "ItemRead":
+    def from_item(cls, item: Item) -> ItemRead:
         return cls(**item.model_dump(), is_low=item.quantity <= item.min_quantity)
 
 
