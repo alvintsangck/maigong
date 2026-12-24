@@ -1,0 +1,16 @@
+{
+  "description": "英文雜貨收據：G 同 ML 係規格，唔係數量；燕麥跟已有單位計包；SHOPPING BAG 唔係貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 1, "name": "燕麥", "unit": "包", "category": "早餐"},
+    {"id": 3, "name": "米", "unit": "kg", "category": "糧油"},
+    {"id": 5, "name": "雞蛋", "unit": "隻", "category": "雪櫃"}
+  ],
+  "items": [
+    {"name": "燕麥", "aliases": ["燕麥片", "oats", "rolled oats"], "quantity": 2, "unit": "包", "matches": "燕麥"},
+    {"name": "芝士", "aliases": ["車打芝士", "起司", "奶酪", "cheese", "cheddar cheese", "切達芝士", "切達起司", "切達乳酪", "車打起司"], "quantity": 3, "unit": "包", "unit_aliases": ["件", "塊", "盒"], "matches": null},
+    {"name": "茄汁", "aliases": ["番茄醬", "蕃茄醬", "ketchup", "tomato ketchup"], "quantity": 1, "unit": "支", "unit_aliases": ["樽", "瓶", "包"], "matches": null},
+    {"name": "椰子水", "aliases": ["椰青水", "coconut water"], "quantity": 4, "unit": "支", "unit_aliases": ["盒", "罐", "包", "樽", "瓶"], "matches": null},
+    {"name": "黃糖", "aliases": ["紅糖", "黑糖", "brown sugar"], "quantity": 2, "unit": "包", "matches": null}
+  ]
+}

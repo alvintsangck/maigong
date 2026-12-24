@@ -1,0 +1,16 @@
+{
+  "description": "中文糧油收據：糙米係新貨品，按 kg 計；其他重量同容量只係規格；紫菜 3包裝 x2 = 6 包；膠袋唔係貨品。",
+  "kind": "receipt",
+  "existing_items": [
+    {"id": 2, "name": "醋", "unit": "支", "category": "調味"},
+    {"id": 4, "name": "冬菇", "unit": "包", "category": "乾貨"},
+    {"id": 6, "name": "廁紙", "unit": "卷", "category": "日用品"}
+  ],
+  "items": [
+    {"name": "粉絲", "aliases": ["冬粉"], "quantity": 4, "unit": "包", "matches": null},
+    {"name": "冬菇", "aliases": ["香菇", "乾冬菇"], "quantity": 2, "unit": "包", "matches": "冬菇"},
+    {"name": "糙米", "aliases": ["brown rice"], "quantity": 6, "unit": "kg", "matches": null},
+    {"name": "醋", "aliases": ["白醋"], "quantity": 2, "unit": "支", "matches": "醋"},
+    {"name": "紫菜", "aliases": ["海苔"], "quantity": 6, "unit": "包", "matches": null}
+  ]
+}
