@@ -1,6 +1,7 @@
 import mimetypes
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
@@ -23,6 +24,8 @@ from app.models import (
     StockMovement,
     utcnow,
 )
+
+SessionDep = Annotated[Session, Depends(get_session)]
 
 
 @asynccontextmanager
@@ -57,7 +60,7 @@ def health() -> dict:
 
 
 @app.post("/items", response_model=ItemRead, status_code=status.HTTP_201_CREATED)
-def create_item(data: ItemCreate, session: Session = Depends(get_session)):
+def create_item(data: ItemCreate, session: SessionDep):
     if name_taken(session, data.name):
         raise HTTPException(status_code=409, detail="Item name already exists")
     item = Item.model_validate(data)
@@ -76,9 +79,9 @@ def create_item(data: ItemCreate, session: Session = Depends(get_session)):
 
 @app.get("/items", response_model=list[ItemRead])
 def list_items(
+    session: SessionDep,
     category: str | None = None,
     low_only: bool = False,
-    session: Session = Depends(get_session),
 ):
     query = select(Item)
     if category:
@@ -90,17 +93,17 @@ def list_items(
 
 
 @app.get("/low-stock", response_model=list[ItemRead])
-def low_stock(session: Session = Depends(get_session)):
+def low_stock(session: SessionDep):
     return list_items(category=None, low_only=True, session=session)
 
 
 @app.get("/items/{item_id}", response_model=ItemRead)
-def get_item(item_id: int, session: Session = Depends(get_session)):
+def get_item(item_id: int, session: SessionDep):
     return ItemRead.from_item(get_item_or_404(session, item_id))
 
 
 @app.patch("/items/{item_id}", response_model=ItemRead)
-def update_item(item_id: int, data: ItemUpdate, session: Session = Depends(get_session)):
+def update_item(item_id: int, data: ItemUpdate, session: SessionDep):
     item = get_item_or_404(session, item_id)
     changes = data.model_dump(exclude_unset=True)
     if "name" in changes and name_taken(session, changes["name"], exclude_id=item.id):
@@ -114,7 +117,7 @@ def update_item(item_id: int, data: ItemUpdate, session: Session = Depends(get_s
 
 
 @app.delete("/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_item(item_id: int, session: Session = Depends(get_session)):
+def delete_item(item_id: int, session: SessionDep):
     item = get_item_or_404(session, item_id)
     for m in session.exec(select(StockMovement).where(StockMovement.item_id == item_id)):
         session.delete(m)
@@ -124,7 +127,7 @@ def delete_item(item_id: int, session: Session = Depends(get_session)):
 
 
 @app.post("/items/{item_id}/adjust", response_model=ItemRead)
-def adjust_stock(item_id: int, data: StockAdjust, session: Session = Depends(get_session)):
+def adjust_stock(item_id: int, data: StockAdjust, session: SessionDep):
     item = get_item_or_404(session, item_id)
     new_quantity = item.quantity + data.delta
     if new_quantity < 0:
@@ -144,7 +147,7 @@ def adjust_stock(item_id: int, data: StockAdjust, session: Session = Depends(get
 
 
 @app.get("/items/{item_id}/movements", response_model=list[StockMovement])
-def list_movements(item_id: int, session: Session = Depends(get_session)):
+def list_movements(item_id: int, session: SessionDep):
     get_item_or_404(session, item_id)
     query = (
         select(StockMovement)
@@ -169,10 +172,10 @@ def _normalise(name: str) -> str:
 
 @app.post("/receipts/scan", response_model=ScanResult)
 async def scan_photo(
-    file: UploadFile = File(...),
-    kind: str = Form("receipt"),
-    session: Session = Depends(get_session),
-    extractor: Callable[..., extract.Extraction] = Depends(get_extractor),
+    file: Annotated[UploadFile, File()],
+    session: SessionDep,
+    extractor: Annotated[Callable[..., extract.Extraction], Depends(get_extractor)],
+    kind: Annotated[str, Form()] = "receipt",
 ):
     if kind not in ("receipt", "shelf"):
         raise HTTPException(status_code=422, detail="kind must be receipt or shelf")
@@ -214,7 +217,7 @@ async def scan_photo(
 
 
 @app.post("/receipts/apply", response_model=ApplyResult)
-def apply_scan(data: ApplyRequest, session: Session = Depends(get_session)):
+def apply_scan(data: ApplyRequest, session: SessionDep):
     """Apply the changes the user confirmed, all in one transaction."""
     touched: list[Item] = []
     for change in data.changes:
