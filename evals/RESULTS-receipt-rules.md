@@ -46,11 +46,25 @@ Still wrong on `holdout3`, and not something these rules can fix:
 - Glass noodles (粉絲) were linked to the existing item vinegar (醋), so they also got its unit, 支. Accepting that suggestion would add 4 to the vinegar stock.
 - Brown sugar was named 砂糖 (white sugar) instead of 黃糖.
 
+## Lengths read as quantities (added later the same day)
+
+A 10 m roll of foil was counted as 10 rolls. The weight rule now covers lengths too.
+
+| Set | Quantity | Unit |
+| --- | --- | --- |
+| `holdout4` (contains the mistakes that led to this) | 86% (12/14) → 100% (14/14) | 93% → 93% (13/14) |
+| `holdout5` (3 new images, 15 products) | 100% → 100% (12/12) | 75% → 75% (9/12) |
+
+**The new receipts do not prove the fix.** The model read every length on `holdout5` correctly by itself, so the rule had nothing to correct there. They only show that it does no harm. Quantity on the older sets stayed at 100%.
+
+Precision and recall on `holdout5` were 80%, before and after. Two of the three unmatched products had a wrong name: 竹籤 (skewers) was read as 竹籃 (basket), and 魔術貼 (hook-and-loop tape) was named 膠紙 (sticky tape). The third, 綵帶, is a name for ribbon missing from the accepted names. All three quantities were right.
+
 ## Run it again
 
 ```bash
 uv run python -m evals.run_eval --cases evals/holdout2
 uv run python -m evals.run_eval --cases evals/holdout3
+uv run python -m evals.run_eval --cases evals/holdout5
 ```
 
-For the "before" numbers, run the same command with this folder's cases and the code from commit `bd3f0cd` (`holdout2`) or `3277298` (`holdout3`).
+For the "before" numbers, run the same command with this folder's cases and the code from commit `bd3f0cd` (`holdout2`), `3277298` (`holdout3`) or `14d2da8` (`holdout4` and `holdout5`).

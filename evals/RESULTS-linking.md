@@ -34,4 +34,4 @@ The wrong links come from only two of the sets, so this is a small sample.
 
 ## Also found on `holdout4`
 
-Lengths are read as quantities: foil 10M became 10, and dental floss 50M x3 became 150. The weight rule covers grams and litres but not metres.
+Lengths are read as quantities: foil 10M became 10, and dental floss 50M x3 became 150. This was [fixed afterwards](RESULTS-receipt-rules.md).

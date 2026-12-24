@@ -74,7 +74,7 @@ The `maigong-data` volume holds the database. `OLLAMA_HOST` lets the container r
 
 ## Eval results
 
-The model copies receipt lines well but is unreliable at working out quantities, so code multiplies pack sizes, ignores printed weights and drops carrier bags. Each rule was tested with local `qwen3-vl:8b-instruct` on 2026-12-24, on 3 new receipts whose answers were fixed before any model saw them:
+The model copies receipt lines well but is unreliable at working out quantities, so code multiplies pack sizes, ignores printed weights and lengths, and drops carrier bags. The first two rules were tested with local `qwen3-vl:8b-instruct` on 2026-12-24, on 3 new receipts whose answers were fixed before any model saw them:
 
 | Rule | Quantity correct before | After |
 | --- | --- | --- |
@@ -92,4 +92,4 @@ See the [results for the rules](evals/RESULTS-receipt-rules.md) for each mistake
 - **One shared password.** There are no separate accounts, so you cannot see who changed what. Removing one device means changing the password, which logs everyone out.
 - **Not tested on real receipts.**
 - **A new product can be linked to the wrong existing item.** The review screen warns when the names look unrelated, which caught 4 of 5 wrong links in [testing](evals/RESULTS-linking.md). It misses names that share a character, such as 錫紙 and 保鮮紙.
-- **Lengths can be mistaken for quantities.** A 10 m roll of foil was counted as 10.
+- **Product names can be misread.** On 3 receipts of hardware and craft goods, 2 of 15 products got a wrong name, such as 竹籃 (basket) for 竹籤 (skewers).
