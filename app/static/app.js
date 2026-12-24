@@ -107,7 +107,6 @@ async function adjust(item, delta, reason) {
   }
 }
 
-// ---- add item ----
 const addDialog = $("#add-dialog");
 const addForm = $("#add-form");
 $("#add-btn").addEventListener("click", () => {
@@ -138,7 +137,6 @@ addForm.addEventListener("submit", async (ev) => {
   }
 });
 
-// ---- history ----
 const historyDialog = $("#history-dialog");
 async function openHistory(item) {
   currentItem = item;
@@ -187,7 +185,6 @@ $("#delete-btn").addEventListener("click", async () => {
   }
 });
 
-// ---- scan a receipt / shelf photo ----
 const scanDialog = $("#scan-dialog");
 let scanProposals = [];
 

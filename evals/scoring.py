@@ -1,9 +1,7 @@
 """Score one prediction against one hand-labelled expected.json.
 
-Everything here is plain Python with no API calls, so it is fast, free and
-unit-tested (tests/test_eval_scoring.py). The grader deliberately does NOT
-reuse the app's own matching code: if both shared a bug, the eval could not
-catch it.
+The grader deliberately does NOT reuse the app's own matching code: if both
+shared a bug, the eval could not catch it.
 
 How a predicted item is paired with an expected item, in order:
   1. by name: normalised predicted name equals the expected name or one of its
@@ -35,7 +33,6 @@ QTY_TOLERANCE = 0.01
 
 
 def normalise_name(name: str) -> str:
-    """'JASMINE RICE 8KG' -> 'jasminerice', '廁紙 10卷裝' -> '廁紙'."""
     s = unicodedata.normalize("NFKC", name).casefold()
     s = _SIZE.sub("", s)
     return _NOT_WORD.sub("", s)
@@ -64,7 +61,6 @@ class CaseScore:
     invented: list[dict] = field(default_factory=list)
     error: str | None = None
 
-    # counts used for both per-case and overall numbers
     @property
     def tp(self) -> int:
         return len(self.pairs)
@@ -115,7 +111,6 @@ def score_case(case: str, expected: dict, predicted: list[dict]) -> CaseScore:
             )
         )
 
-    # Pass 1: by name / alias
     for pred in predicted:
         key = normalise_name(pred["name"])
         exp = next(
@@ -131,7 +126,6 @@ def score_case(case: str, expected: dict, predicted: list[dict]) -> CaseScore:
         else:
             unpaired.append(pred)
 
-    # Pass 2: by link to an existing item
     for pred in unpaired:
         linked_name = id_to_name.get(pred.get("matched_item_id"))
         exp = next((e for e in remaining if linked_name and e.get("matches") == linked_name), None)

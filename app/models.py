@@ -66,12 +66,7 @@ class StockAdjust(SQLModel):
     note: str | None = None
 
 
-# ---- photo scanning (step 3) ----
-
-
 class ScanProposal(SQLModel):
-    """One line Claude read from the photo, with our suggestion of what to do."""
-
     name: str
     quantity: float
     unit: str

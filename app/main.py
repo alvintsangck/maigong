@@ -154,15 +154,8 @@ def list_movements(item_id: int, session: Session = Depends(get_session)):
     return session.exec(query).all()
 
 
-
-# ---------------------------------------------------------------------------
-# Photo scanning: upload -> the model proposes changes -> user confirms -> apply
-# ---------------------------------------------------------------------------
-
-
 def get_extractor() -> Callable[..., extract.Extraction]:
-    """The configured provider's extract function (EXTRACTOR_PROVIDER, default
-    ollama). A dependency, so tests can swap in a fake and need no model."""
+    """A dependency so tests can swap in a fake and need no model."""
     provider = extract.get_provider()
     ok, why = provider.available()
     if not ok:
