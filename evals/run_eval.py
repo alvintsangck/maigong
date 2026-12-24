@@ -43,7 +43,6 @@ EVALS_DIR = Path(__file__).parent
 MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 # USD per million tokens (input, output), for a rough cost column only.
-# Local Ollama models cost nothing per call.
 # Check current prices at https://platform.claude.com/docs/en/about-claude/pricing
 PRICES = {
     "claude-opus-5-5": (4.00, 20.00),
@@ -51,11 +50,6 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-fable-5-2": (8.00, 40.00),
 }
-
-
-# ---------------------------------------------------------------------------
-# Loading the golden set
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -66,7 +60,6 @@ class Case:
 
 
 def load_cases(cases_dir: Path, only: str | None = None) -> list[Case]:
-    """Every sub-folder with one image.* and an expected.json is a case."""
     cases = []
     for folder in sorted(p for p in cases_dir.iterdir() if p.is_dir()):
         if only and only not in folder.name:
@@ -81,11 +74,6 @@ def load_cases(cases_dir: Path, only: str | None = None) -> list[Case]:
     return cases
 
 
-# ---------------------------------------------------------------------------
-# Configs and extractors
-# ---------------------------------------------------------------------------
-
-
 @dataclass
 class Config:
     label: str
@@ -96,7 +84,6 @@ class Config:
 
 
 def default_model() -> str:
-    """The model the app itself would use (EXTRACTOR_PROVIDER / OLLAMA_MODEL / CLAUDE_MODEL)."""
     return extract.get_provider().model
 
 
@@ -118,7 +105,7 @@ def make_provider(config: Config) -> extract.Provider:
 
 
 def live_extract(case: Case, config: Config, usage: dict) -> list[dict]:
-    """Call the provider exactly as the app does, and return plain dicts."""
+    """Call the provider exactly as the app does."""
 
     def add_usage(u: extract.Usage) -> None:
         usage["input_tokens"] += u.input_tokens
@@ -151,16 +138,11 @@ def fake_extract(case: Case, config: Config, usage: dict) -> list[dict]:
         for e in case.expected["items"]
     ]
     if len(items) > 1:
-        items.pop()  # missed
+        items.pop()
     if items:
-        items[0]["quantity"] += 1  # wrong quantity
+        items[0]["quantity"] += 1
     items.append({"name": "膠袋", "quantity": 1, "unit": "個", "matched_item_id": None, "source_text": "(dry run)"})
     return items
-
-
-# ---------------------------------------------------------------------------
-# Running and reporting
-# ---------------------------------------------------------------------------
 
 
 def run(cases: list[Case], configs: list[Config], extractor) -> dict:
