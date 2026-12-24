@@ -15,13 +15,24 @@
 <body>
   <header>
     <h1>米缸</h1>
-    <div class="header-actions">
+    <div class="header-actions" id="header-actions" hidden>
       <button id="scan-btn" type="button">📷 影相</button>
       <button id="add-btn" class="primary" type="button">＋ 加嘢</button>
+      <button id="logout-btn" type="button">登出</button>
     </div>
   </header>
 
-  <main>
+  <section id="login" class="login" hidden>
+    <form id="login-form">
+      <h2>登入米缸</h2>
+      <p id="login-note" class="hint" hidden></p>
+      <label>屋企密碼<input name="password" type="password" autocomplete="current-password" required></label>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+      <button type="submit" id="login-submit" class="primary">登入</button>
+    </form>
+  </section>
+
+  <main id="app" hidden>
     <p id="status" class="status" role="status" hidden></p>
 
     <section id="low-section" hidden>
