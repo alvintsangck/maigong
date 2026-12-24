@@ -5,6 +5,7 @@
 屋企存貨 app：米缸就嚟見底嗰陣，提你要補貨；影張收據，AI 幫你入貨。
 
 - [架構](#架構)
+- [登入保護](#登入保護)
 - [Eval 結果](#結果)
 - [限制](#限制)
 
@@ -35,15 +36,39 @@ flowchart LR
 ```bash
 brew install uv          # 未有 uv 先要裝
 uv sync                  # 裝好 Python 同所有依賴
-uv run uvicorn app.main:app --reload
+cp .env.example .env     # 之後填密碼同 secret，睇下面「登入保護」
+uv run --env-file .env uvicorn app.main:app --reload
 ```
 
 起咗之後：
 
 - <http://127.0.0.1:8000/> 係手機版介面（PWA）
-- <http://127.0.0.1:8000/docs> 可以喺瀏覽器度試晒啲 API
+- <http://127.0.0.1:8000/docs> 可以喺瀏覽器度試晒啲 API（要先喺主頁登入）
 
 預設資料庫係 `./inventory.db`（SQLite），想用第個就設 `DATABASE_URL` 環境變數。
+
+## 登入保護
+
+全屋共用一個密碼，冇個別帳戶。除咗 `/health` 同個空白介面（HTML、JS、icon），所有嘢都要登入先用得，包括 `/docs`。設定全部由環境變數讀：
+
+| 環境變數 | 做咩 |
+| --- | --- |
+| `MAIGONG_PASSWORD` | 屋企共用密碼，最少 12 個字（必填） |
+| `MAIGONG_SECRET` | 用嚟保護 session 嘅 secret，最少 32 個字，用 `openssl rand -hex 32` 整（必填） |
+| `MAIGONG_COOKIE_SECURE` | 預設 `true`，cookie 淨係行 HTTPS |
+| `MAIGONG_SESSION_DAYS` | 登入幾多日後過期，預設 `30` |
+
+冇設密碼或者 secret，個 app 會拒絕起動，唔會靜靜雞冇保護咁開咗。`.env` 唔會入 git，亦唔會入 Docker image。
+
+**用 `http://` 開就要設 `MAIGONG_COOKIE_SECURE=false`**，例如手機喺屋企 Wi-Fi 開 `http://192.168.x.x:8000`，或者用 Safari 開 `localhost`，否則登入完會即刻彈返登入畫面。放上網（HTTPS）一定要用返 `true`。
+
+點樣運作（`app/auth.py`）：
+
+- **Session**：登入後 cookie 裝住一個隨機 token，資料庫淨係存佢嘅 HMAC。登出會刪走嗰筆 session，所以就算有人抄低咗個 cookie 都用唔返。改密碼或者 secret，所有人都要重新登入。
+- **Cookie**：`HttpOnly`（JS 讀唔到）、`Secure`、`SameSite=Strict`，HTTPS 下仲會用 `__Host-` 開頭嘅名。
+- **CSRF**：除咗 `SameSite`，所有會改嘢嘅請求都要檢查 `Sec-Fetch-Site`／`Origin`，其他網站發過嚟就回 403。
+- **試錯限制**：15 分鐘內同一個 IP 錯 5 次，或者全部人加埋錯 30 次，就要等。加總限制係因為 IP 可以用 `X-Forwarded-For` 扮。代價係有人亂撞嗰陣，屋企人都可能暫時登入唔到，不過已經登入咗嘅唔受影響。計數放喺記憶體，重新起動就會清零，亦只適合單一 process。
+- **離線 cache**：service worker 淨係 cache 公開嘅介面檔，存貨資料一律 `Cache-Control: no-store`。
 
 ## 手機介面（PWA）
 
@@ -55,7 +80,7 @@ FastAPI 直接出 `app/static/` 入面嘅檔，唔使另外 build。功能：
 
 **加落手機主畫面**：用手機瀏覽器打開個網址，iPhone 用 Safari 嘅「分享 → 加至主畫面」，Android Chrome 用選單入面嘅「安裝應用程式」。
 
-注意：service worker 只會喺 `localhost` 或者 HTTPS 下運作。所以喺屋企 Wi-Fi 用 `http://192.168.x.x:8000` 打開，都可以加落主畫面，但唔會有離線 cache。要完整 PWA 就要部署去有 HTTPS 嘅地方（睇下面）。喺同一個 Wi-Fi 用手機開，記得用 `--host 0.0.0.0` 起 server。
+注意：service worker 只會喺 `localhost` 或者 HTTPS 下運作。所以喺屋企 Wi-Fi 用 `http://192.168.x.x:8000` 打開，都可以加落主畫面，但唔會有離線 cache。要完整 PWA 就要部署去有 HTTPS 嘅地方（睇下面）。喺同一個 Wi-Fi 用手機開，記得用 `--host 0.0.0.0` 起 server，同埋設 `MAIGONG_COOKIE_SECURE=false`。
 
 Icon 係 `scripts/make_icons.py` 用純 Python 畫出嚟嘅，想改就改完再跑：
 
@@ -87,7 +112,7 @@ AI 會估每樣嘢係唔係你已經有嘅物品。你可以喺清單度改數�
 brew install ollama
 brew services start ollama          # 或者 ollama serve
 ollama pull qwen3-vl:8b-instruct    # 大約 6 GB
-uv run uvicorn app.main:app --reload
+uv run --env-file .env uvicorn app.main:app --reload
 ```
 
 如果 provider 未準備好（Ollama 冇開、未 pull model、用 Claude 但冇 key），掃描 endpoint 會回 503，並講你知要做乜，其他功能照用。API key 唔會寫入 code，亦唔會印出嚟。
@@ -126,7 +151,7 @@ uv run python -m evals.run_eval --config v1=qwen3-vl:8b-instruct,v1 --config v2=
 
 ## 限制
 
-- **未有登入保護。** 任何開到個網址嘅人都可以睇同改存貨，所以唔好直接部署上公開網絡。
+- **得一個屋企共用密碼。** 冇個別帳戶，所以睇唔到邊個改咗嘢；要踢走一部機就要改密碼，所有人都要重新登入。詳情睇[登入保護](#登入保護)。
 - **未用真收據測試過。** 目前嘅 eval 只有 3 張合成圖。
 - **膠袋會被當成貨品。** v2 prompt 已經叫 model 唔好列，但佢照列。
 - **包裝數量會計錯。** 例如即食麵 5 包裝 x3，標準答案係 15 包，兩個 prompt 都答 3 包。
@@ -152,14 +177,16 @@ uv add --dev 套件名      # 只係開發用
 
 ```bash
 docker build -t maigong .
-docker run -d --name maigong -p 8000:8000 -v maigong-data:/data maigong
+docker run -d --name maigong -p 8000:8000 --env-file .env -v maigong-data:/data maigong
 ```
+
+密碼同 secret 喺 `docker run` 嗰陣先經 `--env-file` 俾，唔好寫入 Dockerfile。Docker 唔識拆引號，所以 `.env` 入面啲值唔好加引號。如果個 container 一起就停，用 `docker logs maigong` 睇吓係咪漏咗設定。
 
 SQLite 檔喺 container 入面嘅 `/data/inventory.db`（`DATABASE_URL=sqlite:////data/inventory.db`）。佢放喺 `maigong-data` 呢個 volume 度，所以就算刪咗個 container、重新 build，啲數據都仲喺度。個 port 跟 `PORT` 環境變數，預設係 8000。
 
 ## 部署（Railway／Fly.io）
 
-兩個都要你自己開帳戶，下面只係大概步驟。**SQLite 一定要放喺 persistent volume**，否則每次 deploy 都會清晒啲數據。另外，部署出去之後全世界都撳得到，而呢個 app 仲未有登入功能，所以上線之前一定要先加登入保護，或者只喺私人網絡度用。
+兩個都要你自己開帳戶，下面只係大概步驟。**SQLite 一定要放喺 persistent volume**，否則每次 deploy 都會清晒啲數據。另外，要喺平台嘅 secrets／variables 度設 `MAIGONG_PASSWORD` 同 `MAIGONG_SECRET`（用全新嘅值，唔好同本機共用），`MAIGONG_COOKIE_SECURE` 保持 `true`。
 
 **Railway**
 1. 開一個新 project，揀「Deploy from GitHub repo」（佢會自動用個 Dockerfile）
@@ -180,14 +207,18 @@ fly volumes create maigong_data --size 1
 [http_service]
   internal_port = 8000
 ```
-然後 `fly deploy`。SQLite 只可以有一部機寫，所以要保持 1 部 machine（`fly scale count 1`）。
+用 `fly secrets set MAIGONG_PASSWORD=... MAIGONG_SECRET=...` 設好密碼，然後 `fly deploy`。SQLite 只可以有一部機寫，所以要保持 1 部 machine（`fly scale count 1`）。
 
 ## API 一覽
+
+除咗 `/`、`/health` 同 `/auth/*`，未登入一律回 401。
 
 | 方法 | 路徑 | 做咩 |
 | --- | --- | --- |
 | GET | `/` | 手機版介面（PWA） |
 | GET | `/health` | 檢查服務係咪活住 |
+| POST | `/auth/login` | 用 `{"password": "..."}` 登入（204；密碼錯 401；試太多次 429） |
+| POST | `/auth/logout` | 登出，刪走呢部機嘅 session（204） |
 | POST | `/items` | 新增物品（201；同名就 409；有數量會記一筆 `initial`） |
 | GET | `/items?category=&low_only=` | 列出物品（按名排），可以按類別或者只睇就快用晒嘅 |
 | GET | `/low-stock` | 列出要補貨嘅物品（數量 ≤ 最低數量） |
