@@ -6,9 +6,10 @@ have, they are ordinary cases and you need new held-out ones.
 
 holdout2 was added for app/receipt_rules.py, because the mistakes on holdout were
 already known when those rules were written. holdout3 was added the same way for
-the rule that stops weights being read as quantities.
+the rule that stops weights being read as quantities, and holdout4 for prompt v4:
+most of its products are new, next to existing items of a similar kind.
 
-    uv run --with playwright python -m evals.make_holdout holdout3
+    uv run --with playwright python -m evals.make_holdout holdout4
 """
 
 import asyncio
@@ -160,6 +161,47 @@ SAMPLES = {
                 ("會員折扣", "", "-20.00"),
             ],
             [("合計", "376.70"), ("信用卡", "376.70")],
+        ),
+    },
+    "holdout4": {
+        "h10_dry_goods_chinese": receipt(
+            "德記雜貨",
+            "深水埗 示範街 40 號<br>2026-12-24 16:20",
+            [
+                ("腐竹 180G", "x2", "36.00"),
+                ("紅豆 400G", "x1", "15.80"),
+                ("麻油 200ML", "x1", "28.90"),
+                ("八角 50G", "x1", "12.00"),
+                ("海鹽 500G", "x2", "19.80"),
+                ("購物袋", "x1", "1.00"),
+            ],
+            [("總數", "113.50"), ("八達通", "113.50")],
+        ),
+        "h11_deli_english": receipt(
+            "CORNER DELI",
+            "DEMO ROAD 19<br>24/12/2026 17:05",
+            [
+                ("BUTTER 227G", "2", "71.80"),
+                ("STRAWBERRY JAM 340G", "1", "32.90"),
+                ("SAUSAGE 8PC", "2", "63.80"),
+                ("BLACK PEPPER 45G", "1", "21.50"),
+                ("FROZEN PEAS 1KG", "1", "24.90"),
+                ("CARRIER BAG", "1", "1.00"),
+            ],
+            [("TOTAL", "215.90"), ("VISA", "215.90")],
+        ),
+        "h12_home_mixed": receipt(
+            "家居百貨",
+            "將軍澳 示範徑 6 號<br>2026-12-24 18:44",
+            [
+                ("錫紙 10M", "x1", "18.90"),
+                ("蚊香 10片裝", "x2", "35.80"),
+                ("牙線 50M", "x3", "56.70"),
+                ("HAND SOAP 250ML", "x2", "39.80"),
+                ("衣架 5個裝", "x2", "29.80"),
+                ("會員折扣", "", "-10.00"),
+            ],
+            [("合計", "171.00"), ("轉數快", "171.00")],
         ),
     },
 }
