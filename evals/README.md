@@ -35,7 +35,7 @@ Quantity, unit and link only cover products that were found, so 100% means littl
 
 **The v2 prompt's score is inflated.** Two of its examples, "廁紙 10卷裝 x2" and "JASMINE RICE 8KG", overlap with cases 001 and 002, so it had seen part of the test. Its rise in quantity accuracy from 77% to 92% is not proof of improvement. See the [report](reports/2026-12-20-qwen3-vl-8b-v1-v2.md).
 
-**v3 is the app's default.** It drops the overlapping examples and was tested on the receipts in [`holdout/`](holdout/), which were not looked at while writing it. Quantities improved but units got slightly worse. See the [results](RESULTS-v3.md) (in Cantonese).
+**v3 is the app's default.** It drops the overlapping examples and was tested on the receipts in [`holdout/`](holdout/), which were not looked at while writing it. Quantities improved but units got slightly worse. See the [results](RESULTS-v3.md).
 
 ## Add your own receipts
 

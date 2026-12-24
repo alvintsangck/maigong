@@ -86,7 +86,7 @@ F1, precision and recall were 100% for both.
 - **v3 is a trade-off, not an improvement across the board.** Units got slightly worse. It is the default because a wrong quantity matters more than a wrong unit word.
 - **Treat the numbers as a rough guide.** One product is worth about 7 points, and every image is synthetic and clean, so real receipts may do worse.
 
-See the [v2 and v3 results](evals/RESULTS-v3.md) (in Cantonese) for each mistake, the [earlier v1 and v2 report](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md), and the [eval guide](evals/README.md) for the design and how to add your own receipts.
+See the [v2 and v3 results](evals/RESULTS-v3.md) for each mistake, the [earlier v1 and v2 report](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md), and the [eval guide](evals/README.md) for the design and how to add your own receipts.
 
 ## Known limitations
 
