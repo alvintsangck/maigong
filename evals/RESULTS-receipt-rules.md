@@ -16,7 +16,7 @@ Recall did not change: 100%, 100% and 93%.
 
 **Only `holdout2` is a fair test.** The mistakes on `holdout` were already known when the rules were written. The `holdout2` answers and the rules were both committed before any model saw those images, and neither changed afterwards. They were still written by the same author as the rules, and one product is worth about 7 points.
 
-## What is still wrong on `holdout2`
+## What was still wrong on `holdout2`
 
 | Product (correct answer) | Before | After |
 | --- | --- | --- |
@@ -24,13 +24,33 @@ Recall did not change: 100%, 100% and 93%.
 | Rice vermicelli 400G x3 (3 包) | 1200 克 | 1200 克 |
 | Razors 2'S x2 (4 把) | not matched | not matched |
 
-- The first two multiply the weight instead of counting packs. The rules leave weights alone.
+- The first two multiply the weight instead of counting packs. The section on weights below fixes this.
 - The razors were found with quantity 4, but named 剃須刀, which is missing from the accepted names. The label was left as it was so the score stays untouched by hindsight.
+
+## Weights read as quantities (added later the same day)
+
+The model sometimes answered with the total weight: 1000 克 for two 500 g boxes. A second rule now treats a printed weight or volume as the product's size and counts packs. Items tracked in kg, and new products sold by the kilogram, still use kg.
+
+| Set | Quantity | Unit |
+| --- | --- | --- |
+| `cases` and `holdout` | 100% → 100% | 100% → 100% |
+| `holdout2` | 85% (11/13) → 100% (13/13) | 85% (11/13) → 100% (13/13) |
+| `holdout3` (3 new images, 15 products) | 79% (11/14) → 100% (14/14) | 79% (11/14) → 93% (13/14) |
+
+Precision and recall did not change: 100% on the first two sets, 93% on the others.
+
+`holdout3` is the fair test this time. Its answers and the rule were committed before the model ran on it, and neither changed afterwards. `holdout2` contains the mistakes that led to the rule.
+
+Still wrong on `holdout3`, and not something these rules can fix:
+
+- Glass noodles (粉絲) were linked to the existing item vinegar (醋), so they also got its unit, 支. Accepting that suggestion would add 4 to the vinegar stock.
+- Brown sugar was named 砂糖 (white sugar) instead of 黃糖.
 
 ## Run it again
 
 ```bash
 uv run python -m evals.run_eval --cases evals/holdout2
+uv run python -m evals.run_eval --cases evals/holdout3
 ```
 
-For the "before" numbers, run the same command with the code from commit `bd3f0cd` and this folder's cases.
+For the "before" numbers, run the same command with this folder's cases and the code from commit `bd3f0cd` (`holdout2`) or `3277298` (`holdout3`).
