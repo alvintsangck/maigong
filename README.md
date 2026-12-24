@@ -73,7 +73,7 @@ Read these numbers with care:
 - **All 3 images are synthetic.** They are clean and few, so they do not show how well the model reads real receipts.
 - **The rise from 77% to 92% is not proof of improvement.** Examples in the v2 prompt overlap with the test receipts, and the gain is only 2 products, one of which is in those examples. It needs a test on unseen photos.
 
-See the [full report](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md) for each mistake, and the [eval guide](evals/README.md) (in Cantonese) for the design and how to add your own receipts.
+See the [full report](evals/reports/2026-12-20-qwen3-vl-8b-v1-v2.md) for each mistake, and the [eval guide](evals/README.md) for the design and how to add your own receipts.
 
 ## Known limitations
 
