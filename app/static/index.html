@@ -88,6 +88,22 @@
         </label>
         <p class="hint">AI 會睇張相，列出佢見到嘅嘢。你確認咗先會改存貨。</p>
       </div>
+      <div id="scan-crop" hidden>
+        <p class="hint">拉四個角，淨係框住貨品嗰部分。字大啲，AI 會睇得準啲，框外面嘅嘢（例如卡號）亦唔會送出去。</p>
+        <div id="crop-area">
+          <canvas id="crop-photo"></canvas>
+          <div id="crop-box">
+            <button type="button" data-corner="nw" aria-label="左上角，用方向鍵移動"></button>
+            <button type="button" data-corner="ne" aria-label="右上角，用方向鍵移動"></button>
+            <button type="button" data-corner="sw" aria-label="左下角，用方向鍵移動"></button>
+            <button type="button" data-corner="se" aria-label="右下角，用方向鍵移動"></button>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="crop-again">再揀過</button>
+          <button type="button" class="primary" id="crop-done">讀呢部分</button>
+        </div>
+      </div>
       <p id="scan-busy" class="hint" hidden>AI 睇緊張相…（本地 model 可能要成分鐘）</p>
       <p id="scan-error" class="form-error" hidden></p>
       <form id="scan-review" hidden>

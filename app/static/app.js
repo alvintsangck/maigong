@@ -52,6 +52,7 @@ function showLogin(note = "") {
   $("#history-list").replaceChildren();
   $("#scan-list").replaceChildren();
   $("#scan-file").value = "";
+  forgetPhoto();
   showStatus("");
   render();
   $("#app").hidden = true;
@@ -275,6 +276,7 @@ let scanProposals = [];
 
 function scanStep(step) {
   $("#scan-pick").hidden = step !== "pick";
+  $("#scan-crop").hidden = step !== "crop";
   $("#scan-busy").hidden = step !== "busy";
   $("#scan-review").hidden = step !== "review";
   $("#scan-close-row").hidden = step === "review";
@@ -288,29 +290,116 @@ $("#scan-btn").addEventListener("click", () => {
 });
 $("#scan-again").addEventListener("click", () => { $("#scan-file").value = ""; scanStep("pick"); });
 
-// Shrink big phone photos before upload (also turns HEIC into JPEG).
-async function shrinkImage(file, maxSide = 1600) {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
-    return blob || file;
-  } catch {
-    return file; // browser can't decode it: send as is and let the server decide
-  }
+const FULL_PHOTO = { left: 0, top: 0, right: 1, bottom: 1 };
+const MIN_CROP = 0.05;
+let scanPhoto = null; // decoded photo, or null when the browser can't decode it
+let crop = { ...FULL_PHOTO }; // fractions of the photo
+
+function drawPhoto(canvas, box, maxSide) {
+  const x = box.left * scanPhoto.width;
+  const y = box.top * scanPhoto.height;
+  const w = (box.right - box.left) * scanPhoto.width;
+  const h = (box.bottom - box.top) * scanPhoto.height;
+  const scale = Math.min(1, maxSide / Math.max(w, h));
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  canvas.getContext("2d").drawImage(scanPhoto, x, y, w, h, 0, 0, canvas.width, canvas.height);
 }
+
+// Crop before shrinking: long receipts are only readable if the text keeps its pixels.
+// Drawing on a canvas also turns HEIC into JPEG.
+async function croppedPhoto(file) {
+  if (!scanPhoto) return file; // send as is and let the server decide
+  const canvas = document.createElement("canvas");
+  drawPhoto(canvas, crop, 1600);
+  const blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
+  if (!blob) throw new Error("剪裁唔到張相，試吓揀過第二張。");
+  return blob;
+}
+
+function forgetPhoto() {
+  scanPhoto?.close();
+  scanPhoto = null;
+  $("#crop-photo").width = 0;
+}
+
+function setCrop(next) {
+  crop = next;
+  const style = $("#crop-box").style;
+  style.left = `${crop.left * 100}%`;
+  style.top = `${crop.top * 100}%`;
+  style.width = `${(crop.right - crop.left) * 100}%`;
+  style.height = `${(crop.bottom - crop.top) * 100}%`;
+}
+
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+/** The box after moving one corner, or the whole box when corner is undefined. */
+function movedCrop(from, corner, dx, dy) {
+  const box = { ...from };
+  if (!corner) {
+    dx = clamp(dx, -from.left, 1 - from.right);
+    dy = clamp(dy, -from.top, 1 - from.bottom);
+    return { left: from.left + dx, top: from.top + dy, right: from.right + dx, bottom: from.bottom + dy };
+  }
+  if (corner.includes("w")) box.left = clamp(from.left + dx, 0, from.right - MIN_CROP);
+  else box.right = clamp(from.right + dx, from.left + MIN_CROP, 1);
+  if (corner.includes("n")) box.top = clamp(from.top + dy, 0, from.bottom - MIN_CROP);
+  else box.bottom = clamp(from.bottom + dy, from.top + MIN_CROP, 1);
+  return box;
+}
+
+$("#crop-box").addEventListener("pointerdown", (ev) => {
+  if (!ev.isPrimary) return;
+  const box = ev.currentTarget;
+  const corner = ev.target.dataset.corner;
+  const from = crop;
+  const area = $("#crop-area").getBoundingClientRect();
+  const move = (e) => {
+    if (e.pointerId !== ev.pointerId) return;
+    const dx = (e.clientX - ev.clientX) / area.width;
+    const dy = (e.clientY - ev.clientY) / area.height;
+    setCrop(movedCrop(from, corner, dx, dy));
+  };
+  const stop = (e) => {
+    if (e.pointerId !== ev.pointerId) return;
+    box.removeEventListener("pointermove", move);
+    box.removeEventListener("pointerup", stop);
+    box.removeEventListener("pointercancel", stop);
+  };
+  box.setPointerCapture(ev.pointerId);
+  box.addEventListener("pointermove", move);
+  box.addEventListener("pointerup", stop);
+  box.addEventListener("pointercancel", stop);
+});
+
+$("#crop-box").addEventListener("keydown", (ev) => {
+  const step = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }[ev.key];
+  if (!step) return;
+  ev.preventDefault();
+  setCrop(movedCrop(crop, ev.target.dataset.corner, ...step));
+});
 
 $("#scan-file").addEventListener("change", async (ev) => {
   const file = ev.target.files[0];
   if (!file) return;
+  forgetPhoto();
+  const photo = await createImageBitmap(file).catch(() => null);
+  if ($("#scan-file").files[0] !== file || !scanDialog.open) { photo?.close(); return; }
+  scanPhoto = photo;
+  if (!photo) { await readPhoto(); return; }
+  drawPhoto($("#crop-photo"), FULL_PHOTO, 1600);
+  setCrop({ ...FULL_PHOTO });
+  scanStep("crop");
+});
+$("#crop-again").addEventListener("click", () => { $("#scan-file").value = ""; scanStep("pick"); });
+$("#crop-done").addEventListener("click", readPhoto);
+
+async function readPhoto() {
   const kind = document.querySelector('input[name="kind"]:checked').value;
   scanStep("busy");
   try {
-    const image = await shrinkImage(file);
+    const image = await croppedPhoto($("#scan-file").files[0]);
     const form = new FormData();
     form.append("file", image, "photo.jpg");
     form.append("kind", kind);
@@ -320,13 +409,13 @@ $("#scan-file").addEventListener("change", async (ev) => {
     renderProposals();
     scanStep("review");
   } catch (e) {
-    scanStep("pick");
     if (e.loggedOut) return;
+    scanStep(scanPhoto ? "crop" : "pick");
     const err = $("#scan-error");
     err.textContent = e.message;
     err.hidden = false;
   }
-});
+}
 
 function renderProposals() {
   const list = $("#scan-list");

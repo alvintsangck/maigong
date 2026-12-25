@@ -112,6 +112,23 @@ input {
   background: var(--brand); color: var(--brand-ink); font-size: 1rem; margin-top: 4px;
 }
 .hint { color: var(--muted); font-size: .9rem; margin: 0; }
+#scan-crop { display: grid; gap: 12px; }
+#crop-area { position: relative; justify-self: center; overflow: hidden; border-radius: 10px; line-height: 0; }
+#crop-photo { max-width: 100%; max-height: 55vh; }
+#crop-box {
+  position: absolute; cursor: move; touch-action: none;
+  outline: 2px solid #fff; box-shadow: 0 0 0 9999px rgb(0 0 0 / .55);
+}
+#crop-box button {
+  position: absolute; width: 44px; height: 44px; padding: 0;
+  border: 0 solid var(--brand); border-radius: 0; background: none; touch-action: none;
+}
+#crop-box [data-corner^=n] { top: 0; border-top-width: 5px; }
+#crop-box [data-corner^=s] { bottom: 0; border-bottom-width: 5px; }
+#crop-box [data-corner$=w] { left: 0; border-left-width: 5px; }
+#crop-box [data-corner$=e] { right: 0; border-right-width: 5px; }
+#crop-box [data-corner=nw], #crop-box [data-corner=se] { cursor: nwse-resize; }
+#crop-box [data-corner=ne], #crop-box [data-corner=sw] { cursor: nesw-resize; }
 #scan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
 #scan-list li {
   display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center;
