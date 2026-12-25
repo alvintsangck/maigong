@@ -63,6 +63,10 @@ def test_bags_you_buy_to_use_are_kept(line):
         ("棉花棒 200支裝 15", 1, "盒", None, (200, "支")),
         ("BATTERY 8PC 2", 2, "包", None, (16, "個")),
         ("RAZOR 5'S x2", 2, "個", None, (10, "個")),
+        # the apostrophe is often left out
+        ("OMEGA 3 EGGS L BRN 18S", 1, "隻", "隻", (18, "隻")),
+        ("OMEGA 3 EGGS L BRN 18S 2 9.98", 2, "隻", "隻", (36, "隻")),
+        ("CHARGER X5S", 1, "個", None, (1, "個")),
         # the existing item's unit wins
         ("電芯 8個裝 x2", 2, "排", "粒", (16, "粒")),
         ("濕紙巾 80片裝 x2", 160, "片", "包", (2, "包")),

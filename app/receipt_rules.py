@@ -25,6 +25,8 @@ PACK_ZH = re.compile(
     rf"(?<![第買選\d])(\d+)\s*(?:([{PIECES}{OTHERS}])裝|([{PIECES.replace('件', '')}{OTHERS}]))"
 )
 PACK_EN = re.compile(r"(\d+)\s*(pcs?|pks?|packs?|ct|'s)(?![a-z])")
+# "18S" is stricter than "18'S", because model numbers such as X5S look alike.
+PACK_S = re.compile(r"(?<![a-z\d.-])(\d{1,3})(s)(?![a-z\d])")
 
 COUNT = re.compile(r"(?<![a-z0-9])[x×*]\s*(\d+)(?![\d.])|(?<![\d.])(\d+)\s*[x×*](?![a-z0-9])")
 PRICE = re.compile(r"-?\$?\s*\d+\.\d{1,2}(?!\d)")
@@ -63,7 +65,9 @@ def _pack_match(text: str) -> re.Match | None:
     zh = list(PACK_ZH.finditer(text))
     # "100片 10包裝" is 10 packs: the one marked 裝 is what was sold together
     marked = [m for m in zh if m[2]]
-    return (marked or [None])[-1] or PACK_EN.search(text) or (zh or [None])[-1]
+    return (
+        (marked or [None])[-1] or PACK_EN.search(text) or PACK_S.search(text) or (zh or [None])[-1]
+    )
 
 
 def find_pack(line: str) -> Pack | None:
