@@ -90,6 +90,6 @@ See the [results for the rules](evals/RESULTS-receipt-rules.md) for each mistake
 ## Known limitations
 
 - **One shared password.** There are no separate accounts, so you cannot see who changed what. Removing one device means changing the password, which logs everyone out.
-- **Not tested on real receipts.**
+- **Barely tested on real receipts.** On 3 real receipts with 18 products, cropping the photo to the product lines raised the products found from 11 to 15. This was a single run, and the receipts are private. Heavily abbreviated names, such as `PVLE PURE CRTN` (creatine), are copied correctly but still guessed wrong.
 - **A new product can be linked to the wrong existing item.** The review screen warns when the names look unrelated, which caught 4 of 5 wrong links in [testing](evals/RESULTS-linking.md). It misses names that share a character, such as 錫紙 and 保鮮紙.
 - **Product names can be misread.** On 3 receipts of hardware and craft goods, 2 of 15 products got a wrong name, such as 竹籃 (basket) for 竹籤 (skewers).
